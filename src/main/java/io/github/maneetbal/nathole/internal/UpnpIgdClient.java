@@ -90,10 +90,15 @@ public final class UpnpIgdClient {
         catch(Exception ex) { throw new NatHoleException("UPnP SOAP "+action+" failed",ex); }
         finally { if(c!=null)c.disconnect(); }
     }
-    private static String localAddress(String location) throws Exception {
-        URL u=new URL(location); try(DatagramSocket s=new DatagramSocket()) {
-            s.connect(InetAddress.getByName(u.getHost()),u.getPort()>0?u.getPort():80);
-            return s.getLocalAddress().getHostAddress();
+    private static String localAddress(String location) throws NatHoleException {
+        try {
+            URL u=new URL(location);
+            try(DatagramSocket s=new DatagramSocket()) {
+                s.connect(InetAddress.getByName(u.getHost()),u.getPort()>0?u.getPort():80);
+                return s.getLocalAddress().getHostAddress();
+            }
+        } catch(Exception ex) {
+            throw new NatHoleException("Could not determine the local address for the UPnP gateway",ex);
         }
     }
     private static String child(Element e,String name) {

@@ -2,17 +2,16 @@
 
 [![Build](https://github.com/Maneetbal/NAT-Hole/actions/workflows/build.yml/badge.svg)](https://github.com/Maneetbal/NAT-Hole/actions/workflows/build.yml)
 
-A lightweight, standalone Java library for router port mapping with **UPnP IGD**, **NAT-PMP**, and **PCP**. It is not Minecraft-specific and has no Bukkit, Spigot, or Paper dependency.
+A Java library for router port mapping using **UPnP IGD**, **NAT-PMP**, and **PCP**.
 
 ## Features
 
-- Java 8 source/bytecode compatibility; CI tests Java 8, 11, 17, 21, 25, and 27.
-- UPnP IGD discovery through SSDP and SOAP mapping.
+- Java 8-compatible source and bytecode.
+- UPnP IGD discovery through SSDP and SOAP.
 - NAT-PMP and PCP mappings when the gateway address is configured.
-- TCP and UDP port mappings, configurable lease, external port, and description.
+- TCP and UDP mappings with configurable ports, lease duration, and description.
 - No third-party runtime dependencies.
-- Mapping removal API.
-- Suitable for ordinary Java applications and Minecraft plugin integrations.
+- Port-mapping removal API.
 
 ## Requirements
 
@@ -48,7 +47,7 @@ PortMappingRequest request = PortMappingRequest.builder()
 PortMappingResult mapping = client.map(request);
 System.out.println(mapping.getProtocol() + " mapped port " + mapping.getExternalPort());
 
-// On shutdown:
+// Remove the mapping when it is no longer needed:
 client.unmap(request, mapping);
 ```
 
@@ -64,15 +63,9 @@ PortMappingResult mapping = client.mapWithProtocol(request, MappingProtocol.PCP)
 
 `map(request)` tries UPnP first, then PCP and NAT-PMP if a gateway address was supplied. Use `mapWithProtocol` to select a protocol explicitly.
 
-## Minecraft plugin integration
-
-NAT-Hole is a normal Java dependency; it does not implement a plugin entry point or bundle Minecraft APIs. See [docs/minecraft.md](docs/minecraft.md) for dependency configuration, shading, and asynchronous lifecycle usage.
-
 ## Build automation
 
-Every push and pull request runs `mvn clean verify` on Java 8, 11, 17, 21, 25, and 27. When all tests pass, a separate job builds the JAR and uploads it as a GitHub Actions artifact for 14 days. The workflow can also be started manually from the Actions tab.
-
-The project targets Java 8 APIs and bytecode. CI tests through Java 27; newer JVMs should remain compatible but are not claimed as tested until added to the matrix.
+Every push and pull request runs `mvn clean verify` on the configured Java-version matrix. When all tests pass, a separate job builds the JAR and uploads it as a GitHub Actions artifact for 14 days. The workflow can also be started manually from the Actions tab.
 
 ## Networking caveats
 

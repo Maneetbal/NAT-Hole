@@ -1,4 +1,4 @@
-# nMPF Library
+# NMPF Library
 
 [![Build](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml)
 
@@ -31,7 +31,7 @@ PortMappingRequest request = PortMappingRequest.builder()
     .internalPort(25565)
     .externalPort(25565)
     .protocol(TransportProtocol.TCP)
-    .description("nMPF")
+    .description("NMPF")
     .lifetimeSeconds(3600)
     .build();
 

@@ -8,7 +8,7 @@ public class PortMappingRequestTest {
         PortMappingRequest r=PortMappingRequest.builder().internalPort(25565).externalPort(25565).build();
         assertEquals(TransportProtocol.TCP,r.getProtocol());
         assertEquals(3600,r.getLifetimeSeconds());
-        assertEquals("nMPF",r.getDescription());
+        assertEquals("NMPF",r.getDescription());
     }
     @Test public void supportsUdp() {
         assertEquals(TransportProtocol.UDP,PortMappingRequest.builder().internalPort(19132)

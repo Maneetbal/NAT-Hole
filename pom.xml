@@ -5,7 +5,7 @@
   <groupId>io.github.that1tg</groupId>
   <artifactId>nmpf-lib</artifactId>
   <version>0.1.0</version>
-  <name>nMPF Library</name>
+  <name>NMPF Library</name>
   <description>Lightweight Java library for automatic gateway discovery and port mapping with UPnP IGD, NAT-PMP, and PCP.</description>
   <url>https://github.com/that1tg/nmpf-lib</url>
   <licenses><license><name>Apache License 2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>

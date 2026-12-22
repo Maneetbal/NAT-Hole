@@ -4,7 +4,7 @@ import io.github.that1tg.nmpflib.internal.*;
 import java.net.*;
 import java.util.List;
 
-/** Main nMPF API. Run network operations off latency-sensitive threads. */
+/** Main NMPF API. Run network operations off latency-sensitive threads. */
 public final class NmpfClient {
     private final InetAddress gateway;
     private final int timeout;

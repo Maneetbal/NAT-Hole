@@ -20,7 +20,7 @@ public final class PortMappingRequest {
     public static final class Builder {
         private int internalPort, externalPort, lifetime=3600;
         private TransportProtocol protocol=TransportProtocol.TCP;
-        private String description="nMPF";
+        private String description="NMPF";
 
         public Builder internalPort(int v) { internalPort=v; return this; }
         public Builder externalPort(int v) { externalPort=v; return this; }

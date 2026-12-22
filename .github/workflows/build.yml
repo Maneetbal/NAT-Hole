@@ -23,7 +23,7 @@ jobs:
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress clean verify
   package:
-    name: Package nMPF Library
+    name: Package NMPF Library
     runs-on: ubuntu-latest
     needs: test
     steps:

@@ -1,4 +1,4 @@
-package io.github.maneetbal.iupnp.internal;
+package io.github.that1tg.iupnp.internal;
 
 import java.util.List;
 import org.junit.Test;

@@ -1,4 +1,4 @@
-package io.github.maneetbal.iupnp;
+package io.github.that1tg.iupnp;
 
 import java.net.InetAddress;
 

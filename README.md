@@ -1,6 +1,6 @@
 # iUPnP
 
-[![Build](https://github.com/Maneetbal/iupnp/actions/workflows/build.yml/badge.svg)](https://github.com/Maneetbal/iupnp/actions/workflows/build.yml)
+[![Build](https://github.com/that1tg/iupnp/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/iupnp/actions/workflows/build.yml)
 
 A dependency-free Java library for gateway discovery and port mapping with **UPnP IGD**, **NAT-PMP**, and **PCP**.
 
@@ -47,7 +47,7 @@ client.unmap(request, mapping);
 ## Build
 
 ```bash
-git clone https://github.com/Maneetbal/iupnp.git
+git clone https://github.com/that1tg/iupnp.git
 cd iupnp
 mvn clean verify
 ```

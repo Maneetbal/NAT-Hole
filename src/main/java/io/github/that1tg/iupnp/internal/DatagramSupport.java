@@ -1,6 +1,6 @@
-package io.github.maneetbal.iupnp.internal;
+package io.github.that1tg.iupnp.internal;
 
-import io.github.maneetbal.iupnp.IupnpException;
+import io.github.that1tg.iupnp.IupnpException;
 import java.io.IOException;
 import java.net.*;
 

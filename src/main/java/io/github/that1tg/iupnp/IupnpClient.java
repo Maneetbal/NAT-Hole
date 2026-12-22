@@ -1,6 +1,6 @@
-package io.github.maneetbal.iupnp;
+package io.github.that1tg.iupnp;
 
-import io.github.maneetbal.iupnp.internal.*;
+import io.github.that1tg.iupnp.internal.*;
 import java.net.*;
 import java.util.List;
 

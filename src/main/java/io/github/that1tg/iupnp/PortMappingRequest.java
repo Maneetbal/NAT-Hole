@@ -1,4 +1,4 @@
-package io.github.maneetbal.iupnp;
+package io.github.that1tg.iupnp;
 
 /** Immutable description of a requested inbound mapping. */
 public final class PortMappingRequest {

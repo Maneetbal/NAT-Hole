@@ -1,4 +1,4 @@
-package io.github.maneetbal.iupnp;
+package io.github.that1tg.iupnp;
 
 /** IP transport protocol used by a port mapping. */
 public enum TransportProtocol {

@@ -1,4 +1,4 @@
-package io.github.maneetbal.iupnp;
+package io.github.that1tg.iupnp;
 
 /** An iUPnP discovery or mapping failure. */
 public class IupnpException extends Exception {

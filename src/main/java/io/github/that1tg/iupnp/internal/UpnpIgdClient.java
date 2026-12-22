@@ -1,6 +1,6 @@
-package io.github.maneetbal.iupnp.internal;
+package io.github.that1tg.iupnp.internal;
 
-import io.github.maneetbal.iupnp.*;
+import io.github.that1tg.iupnp.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;

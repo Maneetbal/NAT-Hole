@@ -7,7 +7,8 @@ public final class PortMappingResult {
     private final int internalPort, externalPort, lifetimeSeconds;
     private final InetAddress externalAddress;
     private final byte[] nonce;
-    PortMappingResult(MappingProtocol p, int i, int e, int l, InetAddress a, byte[] n) {
+    /** Internal protocol result constructor; public for the protocol adapter package. */
+    public PortMappingResult(MappingProtocol p, int i, int e, int l, InetAddress a, byte[] n) {
         protocol=p; internalPort=i; externalPort=e; lifetimeSeconds=l; externalAddress=a;
         nonce=n == null ? null : n.clone();
     }
@@ -16,5 +17,6 @@ public final class PortMappingResult {
     public int getExternalPort() { return externalPort; }
     public int getLifetimeSeconds() { return lifetimeSeconds; }
     public InetAddress getExternalAddress() { return externalAddress; }
-    byte[] getNonce() { return nonce == null ? null : nonce.clone(); }
+    /** Returns a defensive copy of the PCP nonce, or null for non-PCP mappings. */
+    public byte[] getNonce() { return nonce == null ? null : nonce.clone(); }
 }

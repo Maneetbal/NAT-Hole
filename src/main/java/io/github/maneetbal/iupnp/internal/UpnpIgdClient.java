@@ -12,7 +12,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.*;
 
 /** Dependency-free UPnP IGD discovery and SOAP mapping client. */
-final class UpnpIgdClient {
+public final class UpnpIgdClient {
     private static final String GROUP="239.255.255.250";
     private static final int PORT=1900;
     private static final String[] TARGETS={
@@ -25,7 +25,7 @@ final class UpnpIgdClient {
     private static final Pattern VERSION=Pattern.compile(":(\\d+)$");
     private static final Pattern EXTERNAL_IP=Pattern.compile("<NewExternalIPAddress>(.*?)</NewExternalIPAddress>",Pattern.DOTALL);
     private final int timeout;
-    UpnpIgdClient(int timeout) { this.timeout=timeout; }
+    public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
     List<Service> discoverAll() throws IupnpException {
         List<InetAddress> locals=localAddresses();
@@ -44,14 +44,14 @@ final class UpnpIgdClient {
         } finally { pool.shutdownNow(); }
     }
 
-    PortMappingResult map(PortMappingRequest r) throws IupnpException {
+    public PortMappingResult map(PortMappingRequest r) throws IupnpException {
         IupnpException failure=null;
         for (Service s:discoverAll()) try { return map(r,s); }
         catch (IupnpException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
         throw new IupnpException("No discovered UPnP gateway accepted the mapping",failure);
     }
 
-    void unmap(PortMappingRequest r,PortMappingResult m) throws IupnpException {
+    public void unmap(PortMappingRequest r,PortMappingResult m) throws IupnpException {
         IupnpException failure=null;
         for (Service s:discoverAll()) {
             if (m.getGatewayAddress()!=null && !m.getGatewayAddress().equals(s.gatewayAddress)) continue;

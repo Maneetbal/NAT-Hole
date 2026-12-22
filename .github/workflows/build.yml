@@ -23,7 +23,7 @@ jobs:
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress clean verify
   package:
-    name: Package library
+    name: Package iUPnP
     runs-on: ubuntu-latest
     needs: test
     steps:
@@ -36,7 +36,7 @@ jobs:
       - run: mvn --batch-mode --no-transfer-progress -DskipTests package
       - uses: actions/upload-artifact@v4
         with:
-          name: nat-hole-build
-          path: target/nat-hole-*.jar
+          name: iupnp-build
+          path: target/iupnp-*.jar
           if-no-files-found: error
           retention-days: 14

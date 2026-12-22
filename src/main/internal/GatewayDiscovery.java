@@ -1,6 +1,6 @@
-package io.github.that1tg.iupnp.internal;
+package io.github.that1tg.nmpflib.internal;
 
-import io.github.that1tg.iupnp.*;
+import io.github.that1tg.nmpflib.*;
 import java.net.InetAddress;
 import java.util.*;
 import java.util.concurrent.*;
@@ -9,7 +9,7 @@ import java.util.concurrent.*;
 public final class GatewayDiscovery {
     private GatewayDiscovery() {}
 
-    public static List<GatewayInfo> discover(int timeout,InetAddress configuredGateway) throws IupnpException {
+    public static List<GatewayInfo> discover(int timeout,InetAddress configuredGateway) throws NmpfException {
         List<DefaultGatewayResolver.GatewayRoute> routes=new ArrayList<DefaultGatewayResolver.GatewayRoute>(
                 DefaultGatewayResolver.discover(timeout));
         if (configuredGateway!=null) routes.add(DefaultGatewayResolver.forGateway(configuredGateway));

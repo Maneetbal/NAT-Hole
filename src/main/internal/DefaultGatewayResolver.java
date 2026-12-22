@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp.internal;
+package io.github.that1tg.nmpflib.internal;
 
 import java.io.*;
 import java.net.*;

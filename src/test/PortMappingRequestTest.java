@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp;
+package io.github.that1tg.nmpflib;
 
 import org.junit.Test;
 import static org.junit.Assert.*;
@@ -8,7 +8,7 @@ public class PortMappingRequestTest {
         PortMappingRequest r=PortMappingRequest.builder().internalPort(25565).externalPort(25565).build();
         assertEquals(TransportProtocol.TCP,r.getProtocol());
         assertEquals(3600,r.getLifetimeSeconds());
-        assertEquals("iUPnP",r.getDescription());
+        assertEquals("nMPF",r.getDescription());
     }
     @Test public void supportsUdp() {
         assertEquals(TransportProtocol.UDP,PortMappingRequest.builder().internalPort(19132)

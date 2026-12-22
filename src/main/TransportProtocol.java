@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp;
+package io.github.that1tg.nmpflib;
 
 /** IP transport protocol used by a port mapping. */
 public enum TransportProtocol {

@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml)
 
-A lightweight, dependency-free Java library for automatic gateway discovery and port mapping through **UPnP IGD**, **NAT-PMP**, and **PCP**.
+The networking library used by [NMPF](https://github.com/that1tg/nmpf), the main **No More Port Forwarding** application. It provides NMPF with automatic gateway discovery and port mapping through **UPnP IGD**, **NAT-PMP**, and **PCP**.\n\nA lightweight, dependency-free Java library designed to be reusable by other Java applications.
 
 ## Features
 

@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp;
+package io.github.that1tg.nmpflib;
 
 /** Immutable description of a requested inbound mapping. */
 public final class PortMappingRequest {
@@ -20,7 +20,7 @@ public final class PortMappingRequest {
     public static final class Builder {
         private int internalPort, externalPort, lifetime=3600;
         private TransportProtocol protocol=TransportProtocol.TCP;
-        private String description="iUPnP";
+        private String description="nMPF";
 
         public Builder internalPort(int v) { internalPort=v; return this; }
         public Builder externalPort(int v) { externalPort=v; return this; }

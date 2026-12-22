@@ -1,6 +1,6 @@
-package io.github.that1tg.iupnp.internal;
+package io.github.that1tg.nmpflib.internal;
 
-import io.github.that1tg.iupnp.*;
+import io.github.that1tg.nmpflib.*;
 import java.io.*;
 import java.net.*;
 import java.nio.charset.StandardCharsets;
@@ -27,9 +27,9 @@ public final class UpnpIgdClient {
     private final int timeout;
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
-    List<Service> discoverAll() throws IupnpException {
+    List<Service> discoverAll() throws NmpfException {
         List<InetAddress> locals=localAddresses();
-        if (locals.isEmpty()) throw new IupnpException("No usable IPv4 interface for UPnP discovery");
+        if (locals.isEmpty()) throw new NmpfException("No usable IPv4 interface for UPnP discovery");
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,locals.size()));
         List<Future<List<Service>>> futures=new ArrayList<Future<List<Service>>>();
         try {
@@ -39,29 +39,29 @@ public final class UpnpIgdClient {
                 for (Service s:f.get(timeout*2L+750,TimeUnit.MILLISECONDS))
                     found.put(s.gatewayAddress.getHostAddress()+"|"+s.localAddress+"|"+s.control,s);
             } catch (Exception e) { f.cancel(true); }
-            if (found.isEmpty()) throw new IupnpException("No compatible UPnP IGD responded to SSDP discovery");
+            if (found.isEmpty()) throw new NmpfException("No compatible UPnP IGD responded to SSDP discovery");
             return Collections.unmodifiableList(new ArrayList<Service>(found.values()));
         } finally { pool.shutdownNow(); }
     }
 
-    public PortMappingResult map(PortMappingRequest r) throws IupnpException {
-        IupnpException failure=null;
+    public PortMappingResult map(PortMappingRequest r) throws NmpfException {
+        NmpfException failure=null;
         for (Service s:discoverAll()) try { return map(r,s); }
-        catch (IupnpException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
-        throw new IupnpException("No discovered UPnP gateway accepted the mapping",failure);
+        catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
+        throw new NmpfException("No discovered UPnP gateway accepted the mapping",failure);
     }
 
-    public void unmap(PortMappingRequest r,PortMappingResult m) throws IupnpException {
-        IupnpException failure=null;
+    public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
+        NmpfException failure=null;
         for (Service s:discoverAll()) {
             if (m.getGatewayAddress()!=null && !m.getGatewayAddress().equals(s.gatewayAddress)) continue;
             try { soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s)); return; }
-            catch (IupnpException e) { failure=e; }
+            catch (NmpfException e) { failure=e; }
         }
-        throw new IupnpException("Could not rediscover the UPnP gateway that owns this mapping",failure);
+        throw new NmpfException("Could not rediscover the UPnP gateway that owns this mapping",failure);
     }
 
-    private PortMappingResult map(PortMappingRequest r,Service s) throws IupnpException {
+    private PortMappingResult map(PortMappingRequest r,Service s) throws NmpfException {
         soap(s,"AddPortMapping",mappingBody(r,r.getExternalPort(),true,s));
         InetAddress external=null;
         try {
@@ -150,7 +150,7 @@ public final class UpnpIgdClient {
         } finally { c.disconnect(); }
     }
 
-    private String soap(Service s,String action,String body) throws IupnpException {
+    private String soap(Service s,String action,String body) throws NmpfException {
         String xml="<?xml version=\"1.0\" encoding=\"utf-8\"?>"
                 +"<s:Envelope xmlns:s=\"http://schemas.xmlsoap.org/soap/envelope/\" "
                 +"s:encodingStyle=\"http://schemas.xmlsoap.org/soap/encoding/\"><s:Body>"
@@ -167,14 +167,14 @@ public final class UpnpIgdClient {
             try (OutputStream out=c.getOutputStream()) { out.write(bytes); }
             int status=c.getResponseCode();
             String response=new String(read(status>=400 ? c.getErrorStream() : c.getInputStream()),StandardCharsets.UTF_8);
-            if (status>=400) throw new IupnpException("UPnP "+action+" failed (HTTP "+status+"): "+response);
+            if (status>=400) throw new NmpfException("UPnP "+action+" failed (HTTP "+status+"): "+response);
             return response;
-        } catch (IupnpException e) { throw e; }
-        catch (Exception e) { throw new IupnpException("UPnP SOAP "+action+" failed",e); }
+        } catch (NmpfException e) { throw e; }
+        catch (Exception e) { throw new NmpfException("UPnP SOAP "+action+" failed",e); }
         finally { if (c!=null) c.disconnect(); }
     }
 
-    private static List<InetAddress> localAddresses() throws IupnpException {
+    private static List<InetAddress> localAddresses() throws NmpfException {
         List<InetAddress> result=new ArrayList<InetAddress>();
         try {
             Enumeration<NetworkInterface> all=NetworkInterface.getNetworkInterfaces();
@@ -189,7 +189,7 @@ public final class UpnpIgdClient {
                             && !a.isMulticastAddress() && !result.contains(a)) result.add(a);
                 }
             }
-        } catch (SocketException e) { throw new IupnpException("Could not enumerate network interfaces",e); }
+        } catch (SocketException e) { throw new NmpfException("Could not enumerate network interfaces",e); }
         return result;
     }
 

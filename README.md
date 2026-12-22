@@ -1,40 +1,37 @@
-# iUPnP
+# nMPF Library
 
-[![Build](https://github.com/that1tg/iupnp/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/iupnp/actions/workflows/build.yml)
+[![Build](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml)
 
-A dependency-free Java library for gateway discovery and port mapping with **UPnP IGD**, **NAT-PMP**, and **PCP**.
+A lightweight, dependency-free Java library for automatic gateway discovery and port mapping through **UPnP IGD**, **NAT-PMP**, and **PCP**.
 
 ## Features
 
 - Java 8-compatible source and bytecode.
-- Multi-interface UPnP IGD discovery through SSDP.
-- Automatic PCP and NAT-PMP detection through system default routes.
-- TCP/UDP mappings, configurable ports, lease duration, and description.
-- Gateway details and mapping removal support.
+- Concurrent UPnP IGD discovery through SSDP.
+- PCP and NAT-PMP detection through operating-system default routes.
+- TCP and UDP mappings with configurable ports, lease duration, and descriptions.
+- Gateway information, external-address lookup, and mapping removal.
 - No third-party runtime dependencies.
 
-## Discover gateways
-
-Discovery only probes protocol support; it does not create mappings.
+## Quick start
 
 ```java
-IupnpClient client = IupnpClient.builder().timeoutMillis(3000).build();
+import io.github.that1tg.nmpflib.*;
+
+NmpfClient client = NmpfClient.builder()
+    .timeoutMillis(3000)
+    .build();
 
 for (GatewayInfo gateway : client.discoverGateways()) {
     System.out.println(gateway.getGatewayAddress());
-    System.out.println(gateway.getInterfaceName());
     System.out.println(gateway.getSupportedProtocols());
 }
-```
 
-## Create and remove a mapping
-
-```java
 PortMappingRequest request = PortMappingRequest.builder()
     .internalPort(25565)
     .externalPort(25565)
     .protocol(TransportProtocol.TCP)
-    .description("Minecraft server")
+    .description("nMPF")
     .lifetimeSeconds(3600)
     .build();
 
@@ -42,17 +39,31 @@ PortMappingResult mapping = client.map(request);
 client.unmap(request, mapping);
 ```
 
-`map()` tries UPnP IGD, PCP, then NAT-PMP. Use `mapWithProtocol()` to select a protocol explicitly. For PCP/NAT-PMP, an optional gateway address can be supplied with `gatewayAddress()`. Otherwise, iUPnP checks the operating system's default routes.
+`map()` tries UPnP IGD, PCP, then NAT-PMP. Use `mapWithProtocol()` to select a protocol explicitly. An optional gateway can be supplied with `gatewayAddress()`; otherwise, the library discovers gateways from the system's network routes and interfaces.
 
-## Build
+## Build from source
+
+Requires JDK 8 or newer and Maven.
 
 ```bash
-git clone https://github.com/that1tg/iupnp.git
-cd iupnp
+git clone https://github.com/that1tg/nmpf-lib.git
+cd nmpf-lib
 mvn clean verify
 ```
 
-The JAR is generated at `target/iupnp-0.1.0.jar`.
+The JAR is generated at `target/nmpf-lib-0.1.0.jar`.
+
+To use the library from another local Maven project, first run `mvn install`, then add:
+
+```xml
+<dependency>
+  <groupId>io.github.that1tg</groupId>
+  <artifactId>nmpf-lib</artifactId>
+  <version>0.1.0</version>
+</dependency>
+```
+
+These are Maven coordinates for local installation; this does not imply that the artifact is published to a public repository.
 
 ## Notes
 
@@ -60,7 +71,7 @@ The JAR is generated at `target/iupnp-0.1.0.jar`.
 - A discovery timeout means no valid response was received; it does not prove a protocol is unsupported.
 - VPNs, VLANs, client isolation, firewalls, CGNAT, double NAT, and ISP filtering can affect discovery or public reachability.
 - A successful mapping does not guarantee that the port is reachable from the internet.
-- iUPnP does not change host firewalls, DNS, or router WAN configuration.
+- The library does not change host firewalls, DNS, or router WAN configuration.
 - Run discovery, mapping, and unmapping away from latency-sensitive threads.
 
 ## License

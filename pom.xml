@@ -3,11 +3,11 @@
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
   <modelVersion>4.0.0</modelVersion>
   <groupId>io.github.that1tg</groupId>
-  <artifactId>iupnp</artifactId>
+  <artifactId>nmpf-lib</artifactId>
   <version>0.1.0</version>
-  <name>iUPnP</name>
-  <description>Java gateway discovery and port mapping with UPnP IGD, NAT-PMP, and PCP.</description>
-  <url>https://github.com/that1tg/iupnp</url>
+  <name>nMPF Library</name>
+  <description>Lightweight Java library for automatic gateway discovery and port mapping with UPnP IGD, NAT-PMP, and PCP.</description>
+  <url>https://github.com/that1tg/nmpf-lib</url>
   <licenses><license><name>Apache License 2.0</name><url>https://www.apache.org/licenses/LICENSE-2.0.txt</url></license></licenses>
   <properties>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -18,6 +18,8 @@
     <dependency><groupId>junit</groupId><artifactId>junit</artifactId><version>4.13.2</version><scope>test</scope></dependency>
   </dependencies>
   <build>
+    <sourceDirectory>src/main</sourceDirectory>
+    <testSourceDirectory>src/test</testSourceDirectory>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.13.0</version>

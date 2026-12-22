@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp;
+package io.github.that1tg.nmpflib;
 
 import java.net.InetAddress;
 import java.util.EnumSet;

@@ -1,4 +1,4 @@
-package io.github.that1tg.iupnp.internal;
+package io.github.that1tg.nmpflib.internal;
 
 import java.util.List;
 import org.junit.Test;

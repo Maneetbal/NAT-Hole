@@ -13,13 +13,7 @@ import javax.xml.stream.*;
 public final class UpnpIgdClient {
     private static final String GROUP="239.255.255.250";
     private static final int PORT=1900;
-    private static final String[] TARGETS={
-        "urn:schemas-upnp-org:device:InternetGatewayDevice:1",
-        "urn:schemas-upnp-org:device:InternetGatewayDevice:2",
-        "urn:schemas-upnp-org:service:WANIPConnection:1",
-        "urn:schemas-upnp-org:service:WANIPConnection:2",
-        "urn:schemas-upnp-org:service:WANPPPConnection:1"
-    };
+    private static final String TARGET="urn:schemas-upnp-org:device:InternetGatewayDevice:1";
     private final int timeout;
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
@@ -95,12 +89,10 @@ public final class UpnpIgdClient {
         try (DatagramSocket socket=new DatagramSocket(new InetSocketAddress(local,0))) {
             InetAddress multicast=InetAddress.getByName(GROUP);
             int mx=Math.max(1,Math.min(2,timeout/1000));
-            for (String target:TARGETS) {
-                byte[] data=("M-SEARCH * HTTP/1.1\r\nHOST: "+GROUP+":"+PORT
-                        +"\r\nMAN: \"ssdp:discover\"\r\nMX: "+mx+"\r\nST: "+target+"\r\n\r\n")
-                        .getBytes(StandardCharsets.US_ASCII);
-                socket.send(new DatagramPacket(data,data.length,multicast,PORT));
-            }
+            byte[] data=("M-SEARCH * HTTP/1.1\r\nHOST: "+GROUP+":"+PORT
+                    +"\r\nMAN: \"ssdp:discover\"\r\nMX: "+mx+"\r\nST: "+TARGET+"\r\n\r\n")
+                    .getBytes(StandardCharsets.US_ASCII);
+            socket.send(new DatagramPacket(data,data.length,multicast,PORT));
             long end=System.currentTimeMillis()+timeout;
             while (true) {
                 long remaining=end-System.currentTimeMillis();

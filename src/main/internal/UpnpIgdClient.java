@@ -89,10 +89,10 @@ public final class UpnpIgdClient {
         try (DatagramSocket socket=new DatagramSocket(new InetSocketAddress(local,0))) {
             InetAddress multicast=InetAddress.getByName(GROUP);
             int mx=Math.max(1,Math.min(2,timeout/1000));
-            byte[] data=("M-SEARCH * HTTP/1.1\r\nHOST: "+GROUP+":"+PORT
+            byte[] requestData=("M-SEARCH * HTTP/1.1\r\nHOST: "+GROUP+":"+PORT
                     +"\r\nMAN: \"ssdp:discover\"\r\nMX: "+mx+"\r\nST: "+TARGET+"\r\n\r\n")
                     .getBytes(StandardCharsets.US_ASCII);
-            socket.send(new DatagramPacket(data,data.length,multicast,PORT));
+            socket.send(new DatagramPacket(requestData,requestData.length,multicast,PORT));
             long end=System.currentTimeMillis()+timeout;
             while (true) {
                 long remaining=end-System.currentTimeMillis();

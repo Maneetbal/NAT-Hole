@@ -110,11 +110,9 @@ final class DefaultGatewayResolver {
     }
 
     private static String readProcRoutes() {
-        try (InputStream in=new FileInputStream("/proc/net/route")) {
-            ByteArrayOutputStream out=new ByteArrayOutputStream();
-            byte[] b=new byte[512]; int n;
-            while ((n=in.read(b))!=-1) out.write(b,0,n);
-            return new String(out.toByteArray(),"US-ASCII");
+        try {
+            return new String(java.nio.file.Files.readAllBytes(
+                    java.nio.file.Paths.get("/proc/net/route")),"US-ASCII");
         } catch (IOException e) { return ""; }
     }
 
@@ -146,7 +144,7 @@ final class DefaultGatewayResolver {
         Map<String,GatewayRoute> map=new LinkedHashMap<String,GatewayRoute>();
         for (GatewayRoute r:routes) {
             String key=r.gateway.getHostAddress()+"|"+(r.local==null ? "" : r.local.getHostAddress());
-            if (!map.containsKey(key)) map.put(key,r);
+            map.putIfAbsent(key,r);
         }
         return new ArrayList<GatewayRoute>(map.values());
     }

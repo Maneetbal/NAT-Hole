@@ -19,8 +19,11 @@ final class DefaultGatewayResolver {
         } else if (os.contains("linux")) {
             routes.addAll(parseLinuxRoutes(run(new String[] {"ip","-4","route","show","default"},timeout)));
             routes.addAll(parseLinuxRoutes(run(new String[] {"ip","-6","route","show","default"},timeout)));
-            if (routes.stream().noneMatch(r -> r.gateway instanceof Inet4Address))
-                routes.addAll(parseProc(readProcRoutes()));
+            boolean ipv4=false;
+            for (GatewayRoute route:routes) if (route.gateway instanceof Inet4Address) {
+                ipv4=true; break;
+            }
+            if (!ipv4) routes.addAll(parseProc(readProcRoutes()));
         }
         return unique(routes);
     }

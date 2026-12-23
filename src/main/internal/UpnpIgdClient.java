@@ -74,14 +74,19 @@ public final class UpnpIgdClient {
 
     private static String mappingBody(PortMappingRequest r,int externalPort,boolean add,Service s) {
         String action=add ? "AddPortMapping" : "DeletePortMapping";
-        String body="<u:"+action+" xmlns:u=\""+s.type+"\">"
-                +tag("NewRemoteHost","")+tag("NewExternalPort",externalPort)
-                +tag("NewProtocol",r.getProtocol().name());
-        if (add) body+=tag("NewInternalPort",r.getInternalPort())
-                +tag("NewInternalClient",s.localAddress.getHostAddress())+tag("NewEnabled",1)
-                +tag("NewPortMappingDescription",escape(r.getDescription()))
-                +tag("NewLeaseDuration",r.getLifetimeSeconds());
-        return body+"</u:"+action+">";
+        StringBuilder body=new StringBuilder("<u:").append(action).append(" xmlns:u=\"")
+                .append(s.type).append("\">");
+        tag(body,"NewRemoteHost","");
+        tag(body,"NewExternalPort",externalPort);
+        tag(body,"NewProtocol",r.getProtocol().name());
+        if (add) {
+            tag(body,"NewInternalPort",r.getInternalPort());
+            tag(body,"NewInternalClient",s.localAddress.getHostAddress());
+            tag(body,"NewEnabled",1);
+            tag(body,"NewPortMappingDescription",escape(r.getDescription()));
+            tag(body,"NewLeaseDuration",r.getLifetimeSeconds());
+        }
+        return body.append("</u:").append(action).append('>').toString();
     }
 
     private List<Service> discoverOn(InetAddress local) {
@@ -224,7 +229,12 @@ public final class UpnpIgdClient {
         return type!=null && (type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,45)
                 || type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,46));
     }
-    private static String tag(String name,Object value) { return "<"+name+">"+value+"</"+name+">"; }
+    private static void tag(StringBuilder body,String name,String value) {
+        body.append('<').append(name).append('>').append(value).append("</").append(name).append('>');
+    }
+    private static void tag(StringBuilder body,String name,int value) {
+        body.append('<').append(name).append('>').append(value).append("</").append(name).append('>');
+    }
     private static String escape(String s) {
         return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                 .replace("\"","&quot;").replace("'","&apos;");

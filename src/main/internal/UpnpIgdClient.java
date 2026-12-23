@@ -224,6 +224,7 @@ public final class UpnpIgdClient {
                 || type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,46));
     }
     private static String tag(String name,Object value) { return "<"+name+">"+value+"</"+name+">"; }
+    private static String tag(String name,int value) { return "<"+name+">"+value+"</"+name+">"; }
     private static String escape(String s) {
         return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                 .replace("\"","&quot;").replace("'","&apos;");

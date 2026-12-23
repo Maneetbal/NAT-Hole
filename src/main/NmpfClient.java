@@ -49,6 +49,22 @@ public final class NmpfClient {
         throw new NmpfException("No discovered gateway supports "+protocol,failure);
     }
 
+    /** Renews a mapping while retaining its original gateway and PCP nonce. */
+    public PortMappingResult renew(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
+        check(request);
+        if (mapping==null) throw new IllegalArgumentException("mapping is required");
+        MappingProtocol protocol=mapping.getProtocol();
+        if (protocol==MappingProtocol.UPNP_IGD)
+            return new UpnpIgdClient(timeout).map(request,mapping.getGatewayAddress());
+        InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
+        if (target==null) throw new NmpfException("The original mapping gateway is unavailable");
+        if (protocol==MappingProtocol.PCP)
+            return new PcpClient(target,timeout).map(request,mapping.getNonce());
+        if (protocol==MappingProtocol.NAT_PMP)
+            return new NatPmpClient(target,timeout).map(request);
+        throw new NmpfException("Unsupported mapping protocol: "+protocol);
+    }
+
     public void unmap(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
         check(request);
         if (mapping==null) throw new IllegalArgumentException("mapping is required");

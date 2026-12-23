@@ -37,6 +37,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: nmpf-lib-build
-          path: target/nmpf-lib-*.jar
+          path: target/nmpf-lib-0.1.0.jar
           if-no-files-found: error
           retention-days: 14

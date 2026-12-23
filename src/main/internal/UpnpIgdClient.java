@@ -110,8 +110,7 @@ public final class UpnpIgdClient {
                 DatagramPacket packet=new DatagramPacket(data,data.length);
                 try { socket.receive(packet); } catch (SocketTimeoutException e) { continue; }
                 String[] h=headers(packet);
-                if (h==null || h[0]==null || !gatewayTarget(h[1])
-                        || "0".equals(maxAge(h[2]))) continue;
+                if (h==null || h[0]==null || !gatewayTarget(h[1]) || zeroMaxAge(h[2])) continue;
                 try {
                     URL location=new URL(h[3]);
                     if (!("http".equalsIgnoreCase(location.getProtocol())
@@ -231,20 +230,18 @@ public final class UpnpIgdClient {
         return end<0 ? null : value.substring(start,end);
     }
 
-    private static String maxAge(String value) {
-        if (value==null) return null;
-        int i;
-        for (i=0;i<=value.length()-7;i++) if (value.regionMatches(true,i,"max-age",0,7)) {
+    private static boolean zeroMaxAge(String value) {
+        if (value==null) return false;
+        for (int i=0;i<=value.length()-7;i++) if (value.regionMatches(true,i,"max-age",0,7)) {
             int p=i+7;
             while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
-            if (p<value.length() && value.charAt(p++)=='=') {
-                while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
-                int start=p;
-                while (p<value.length() && value.charAt(p)>='0' && value.charAt(p)<='9') p++;
-                if (p>start) return value.substring(start,p);
-            }
+            if (p==value.length() || value.charAt(p++)!='=') continue;
+            while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
+            int start=p;
+            while (p<value.length() && value.charAt(p)>='0' && value.charAt(p)<='9') p++;
+            if (p>start) return p-start==1 && value.charAt(start)=='0';
         }
-        return null;
+        return false;
     }
     private static boolean gatewayTarget(String value) {
         if (value==null) return false;

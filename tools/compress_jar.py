@@ -29,7 +29,7 @@ def compress(path):
     try:
         with zipfile.ZipFile(path) as source, open(temp, "wb") as out:
             for info in source.infolist():
-                if info.is_dir():
+                if info.is_dir() or info.filename.upper() == "META-INF/MANIFEST.MF":
                     continue
                 name = info.filename.encode("utf-8")
                 data = source.read(info.filename)

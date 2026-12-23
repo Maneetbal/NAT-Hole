@@ -17,7 +17,7 @@ public final class GatewayDiscovery {
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,Math.max(1,1+routes.size()*2)));
         Map<String,Found> found=new LinkedHashMap<String,Found>();
         Future<List<UpnpIgdClient.Service>> upnp=pool.submit(() -> new UpnpIgdClient(timeout).discoverAll());
-        List<Future<Probe>> probes=new ArrayList<Future<Probe>>();
+        List<Future<GatewayInfo>> probes=new ArrayList<Future<GatewayInfo>>();
         for (DefaultGatewayResolver.GatewayRoute route:routes) {
             probes.add(pool.submit(() -> probe(route,MappingProtocol.PCP,timeout)));
             probes.add(pool.submit(() -> probe(route,MappingProtocol.NAT_PMP,timeout)));
@@ -25,17 +25,16 @@ public final class GatewayDiscovery {
 
         long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout*2L+1000L);
         try {
-            for (Future<Probe> future:probes) {
-                Probe p=get(future,deadline);
-                if (p!=null && p.supported)
-                    add(found,p.route.gateway,p.route.local,p.route.interfaceName,p.protocol,p.external);
+            for (Future<GatewayInfo> future:probes) {
+                GatewayInfo g=get(future,deadline);
+                if (g!=null) add(found,g);
             }
             List<UpnpIgdClient.Service> services=get(upnp,deadline);
             if (services!=null) for (UpnpIgdClient.Service s:services)
                 add(found,s.gatewayAddress,s.localAddress,s.interfaceName,MappingProtocol.UPNP_IGD,null);
         } finally {
             upnp.cancel(true);
-            for (Future<Probe> f:probes) f.cancel(true);
+            for (Future<GatewayInfo> f:probes) f.cancel(true);
             pool.shutdownNow();
         }
 
@@ -51,15 +50,30 @@ public final class GatewayDiscovery {
             return left>0 ? future.get(left,TimeUnit.NANOSECONDS) : null;
         } catch (Exception e) { future.cancel(true); return null; }
     }
-    private static Probe probe(DefaultGatewayResolver.GatewayRoute route,MappingProtocol protocol,int timeout) {
+
+    private static GatewayInfo probe(DefaultGatewayResolver.GatewayRoute route,MappingProtocol protocol,int timeout) {
         try {
             InetAddress external=null;
             if (protocol==MappingProtocol.PCP) {
-                if (!PcpClient.probe(route.gateway,timeout)) return new Probe(route,protocol,false,null);
+                if (!PcpClient.probe(route.gateway,timeout)) return null;
             } else external=NatPmpClient.discoverExternalAddress(route.gateway,timeout);
-            return new Probe(route,protocol,true,external);
-        } catch (Exception e) { return new Probe(route,protocol,false,null); }
+            return new GatewayInfo(route.gateway,route.local,route.interfaceName,
+                    Collections.singleton(protocol),external);
+        } catch (Exception e) { return null; }
     }
+
+    private static void add(Map<String,Found> map,GatewayInfo info) {
+        String key=info.getGatewayAddress().getHostAddress()+"|"
+                +(info.getLocalAddress()==null ? "" : info.getLocalAddress().getHostAddress());
+        Found f=map.get(key);
+        if (f==null) {
+            f=new Found(info.getGatewayAddress(),info.getLocalAddress(),info.getInterfaceName());
+            map.put(key,f);
+        }
+        f.protocols.addAll(info.getSupportedProtocols());
+        if (f.external==null) f.external=info.getExternalAddress();
+    }
+
     private static void add(Map<String,Found> map,InetAddress gateway,InetAddress local,String name,
             MappingProtocol protocol,InetAddress external) {
         String key=gateway.getHostAddress()+"|"+(local==null ? "" : local.getHostAddress());
@@ -68,6 +82,7 @@ public final class GatewayDiscovery {
         f.protocols.add(protocol);
         if (f.external==null) f.external=external;
     }
+
     private static final class Found {
         final InetAddress gateway,local;
         final String name;
@@ -75,15 +90,6 @@ public final class GatewayDiscovery {
         InetAddress external;
         Found(InetAddress gateway,InetAddress local,String name) {
             this.gateway=gateway; this.local=local; this.name=name;
-        }
-    }
-    private static final class Probe {
-        final DefaultGatewayResolver.GatewayRoute route;
-        final MappingProtocol protocol;
-        final boolean supported;
-        final InetAddress external;
-        Probe(DefaultGatewayResolver.GatewayRoute route,MappingProtocol protocol,boolean supported,InetAddress external) {
-            this.route=route; this.protocol=protocol; this.supported=supported; this.external=external;
         }
     }
 }

@@ -15,7 +15,7 @@ public final class GatewayDiscovery {
         if (configuredGateway!=null) routes.add(DefaultGatewayResolver.forGateway(configuredGateway));
 
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,Math.max(1,1+routes.size()*2)));
-        Map<String,Found> found=new LinkedHashMap<String,Found>();
+        Map<String,GatewayInfo> found=new LinkedHashMap<String,GatewayInfo>();
         Future<List<UpnpIgdClient.Service>> upnp=pool.submit(() -> new UpnpIgdClient(timeout).discoverAll());
         List<Future<GatewayInfo>> probes=new ArrayList<Future<GatewayInfo>>();
         for (DefaultGatewayResolver.GatewayRoute route:routes) {
@@ -26,22 +26,19 @@ public final class GatewayDiscovery {
         long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout*2L+1000L);
         try {
             for (Future<GatewayInfo> future:probes) {
-                GatewayInfo g=get(future,deadline);
-                if (g!=null) add(found,g);
+                GatewayInfo info=get(future,deadline);
+                if (info!=null) add(found,info);
             }
             List<UpnpIgdClient.Service> services=get(upnp,deadline);
             if (services!=null) for (UpnpIgdClient.Service s:services)
-                add(found,s.gatewayAddress,s.localAddress,s.interfaceName,MappingProtocol.UPNP_IGD,null);
+                add(found,new GatewayInfo(s.gatewayAddress,s.localAddress,s.interfaceName,
+                        Collections.singleton(MappingProtocol.UPNP_IGD),null));
         } finally {
             upnp.cancel(true);
             for (Future<GatewayInfo> f:probes) f.cancel(true);
             pool.shutdownNow();
         }
-
-        List<GatewayInfo> result=new ArrayList<GatewayInfo>();
-        for (Found f:found.values())
-            result.add(new GatewayInfo(f.gateway,f.local,f.name,f.protocols,f.external));
-        return Collections.unmodifiableList(result);
+        return Collections.unmodifiableList(new ArrayList<GatewayInfo>(found.values()));
     }
 
     private static <T> T get(Future<T> future,long deadline) {
@@ -62,34 +59,15 @@ public final class GatewayDiscovery {
         } catch (Exception e) { return null; }
     }
 
-    private static void add(Map<String,Found> map,GatewayInfo info) {
-        String key=info.getGatewayAddress().getHostAddress()+"|"
-                +(info.getLocalAddress()==null ? "" : info.getLocalAddress().getHostAddress());
-        Found f=map.get(key);
-        if (f==null) {
-            f=new Found(info.getGatewayAddress(),info.getLocalAddress(),info.getInterfaceName());
-            map.put(key,f);
-        }
-        f.protocols.addAll(info.getSupportedProtocols());
-        if (f.external==null) f.external=info.getExternalAddress();
-    }
-
-    private static void add(Map<String,Found> map,InetAddress gateway,InetAddress local,String name,
-            MappingProtocol protocol,InetAddress external) {
+    private static void add(Map<String,GatewayInfo> map,GatewayInfo info) {
+        InetAddress gateway=info.getGatewayAddress(), local=info.getLocalAddress();
         String key=gateway.getHostAddress()+"|"+(local==null ? "" : local.getHostAddress());
-        Found f=map.get(key);
-        if (f==null) { f=new Found(gateway,local,name); map.put(key,f); }
-        f.protocols.add(protocol);
-        if (f.external==null) f.external=external;
-    }
-
-    private static final class Found {
-        final InetAddress gateway,local;
-        final String name;
-        final Set<MappingProtocol> protocols=EnumSet.noneOf(MappingProtocol.class);
-        InetAddress external;
-        Found(InetAddress gateway,InetAddress local,String name) {
-            this.gateway=gateway; this.local=local; this.name=name;
-        }
+        GatewayInfo old=map.get(key);
+        if (old==null) { map.put(key,info); return; }
+        Set<MappingProtocol> protocols=EnumSet.copyOf(old.getSupportedProtocols());
+        protocols.addAll(info.getSupportedProtocols());
+        map.put(key,new GatewayInfo(gateway,local,
+                old.getInterfaceName()==null ? info.getInterfaceName() : old.getInterfaceName(),
+                protocols,old.getExternalAddress()==null ? info.getExternalAddress() : old.getExternalAddress()));
     }
 }

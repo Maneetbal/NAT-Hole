@@ -34,8 +34,6 @@ public final class GatewayDiscovery {
                 add(found,new GatewayInfo(s.gatewayAddress,s.localAddress,s.interfaceName,
                         Collections.singleton(MappingProtocol.UPNP_IGD),null));
         } finally {
-            upnp.cancel(true);
-            for (Future<GatewayInfo> f:probes) f.cancel(true);
             pool.shutdownNow();
         }
         return Collections.unmodifiableList(new ArrayList<GatewayInfo>(found.values()));

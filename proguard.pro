@@ -7,4 +7,5 @@
 -keepattributes Exceptions,Signature,InnerClasses
 -optimizationpasses 7
 -overloadaggressively
+-allowaccessmodification
 -repackageclasses

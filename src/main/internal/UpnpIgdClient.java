@@ -203,22 +203,18 @@ public final class UpnpIgdClient {
 
     private static String[] headers(DatagramPacket packet) {
         String raw=new String(packet.getData(),packet.getOffset(),packet.getLength(),StandardCharsets.US_ASCII);
-        int line=raw.indexOf('\n');
-        if (line<0 || !(raw.startsWith("HTTP/1.1 200") || raw.startsWith("HTTP/1.0 200"))) return null;
+        String[] lines=raw.split("\\r?\\n");
+        if (lines.length==0 || !(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200")))
+            return null;
         String[] h=new String[4];
-        for (int p=line+1;p<raw.length();) {
-            int end=raw.indexOf('\n',p);
-            if (end<0) end=raw.length();
-            int colon=raw.indexOf(':',p);
-            if (colon>p && colon<end) {
-                int n=colon-p, index=-1;
-                if (n==3 && raw.regionMatches(true,p,"usn",0,3)) index=0;
-                else if (n==2 && raw.regionMatches(true,p,"st",0,2)) index=1;
-                else if (n==13 && raw.regionMatches(true,p,"cache-control",0,13)) index=2;
-                else if (n==8 && raw.regionMatches(true,p,"location",0,8)) index=3;
-                if (index>=0 && h[index]==null) h[index]=raw.substring(colon+1,end).trim();
-            }
-            p=end+1;
+        for (int i=1;i<lines.length;i++) {
+            String line=lines[i];
+            int colon=line.indexOf(':');
+            if (colon<=0) continue;
+            String key=line.substring(0,colon).trim();
+            int index=key.equalsIgnoreCase("usn") ? 0 : key.equalsIgnoreCase("st") ? 1
+                    : key.equalsIgnoreCase("cache-control") ? 2 : key.equalsIgnoreCase("location") ? 3 : -1;
+            if (index>=0 && h[index]==null) h[index]=line.substring(colon+1).trim();
         }
         return h;
     }

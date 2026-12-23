@@ -195,8 +195,8 @@ public final class UpnpIgdClient {
 
     private static String[] headers(DatagramPacket packet) {
         String raw=new String(packet.getData(),packet.getOffset(),packet.getLength(),StandardCharsets.US_ASCII);
-        if (!(raw.startsWith("HTTP/1.1 200") || raw.startsWith("HTTP/1.0 200"))) return null;
         String[] lines=raw.split("\\r?\\n");
+        if (!(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200"))) return null;
         String st=null,location=null;
         for (int i=1;i<lines.length;i++) {
             String line=lines[i];

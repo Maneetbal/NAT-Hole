@@ -1,5 +1,5 @@
 # Keep the published API stable while optimizing internal implementation classes.
--keep,allowoptimization public class io.github.that1tg.nmpflib.* {
+-keep public class io.github.that1tg.nmpflib.* {
     public *;
     protected *;
 }

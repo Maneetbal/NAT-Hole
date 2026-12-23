@@ -6,7 +6,6 @@ import java.net.*;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
-import java.util.regex.*;
 import javax.xml.XMLConstants;
 import javax.xml.parsers.DocumentBuilderFactory;
 import org.w3c.dom.*;
@@ -22,8 +21,6 @@ public final class UpnpIgdClient {
         "urn:schemas-upnp-org:service:WANIPConnection:2",
         "urn:schemas-upnp-org:service:WANPPPConnection:1"
     };
-    private static final Pattern VERSION=Pattern.compile(":(\\d+)$");
-    private static final Pattern EXTERNAL_IP=Pattern.compile("<NewExternalIPAddress>(.*?)</NewExternalIPAddress>",Pattern.DOTALL);
     private final int timeout;
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
@@ -73,9 +70,10 @@ public final class UpnpIgdClient {
         soap(s,"AddPortMapping",mappingBody(r,r.getExternalPort(),true,s));
         InetAddress external=null;
         try {
-            Matcher m=EXTERNAL_IP.matcher(soap(s,"GetExternalIPAddress",
-                    "<u:GetExternalIPAddress xmlns:u=\""+s.type+"\"></u:GetExternalIPAddress>"));
-            if (m.find() && !m.group(1).trim().isEmpty()) external=InetAddress.getByName(m.group(1).trim());
+            String ip=between(soap(s,"GetExternalIPAddress",
+                    "<u:GetExternalIPAddress xmlns:u=\""+s.type+"\"></u:GetExternalIPAddress>"),
+                    "<NewExternalIPAddress>","</NewExternalIPAddress>");
+            if (ip!=null && !ip.trim().isEmpty()) external=InetAddress.getByName(ip.trim());
         } catch (Exception ignored) {}
         return new PortMappingResult(MappingProtocol.UPNP_IGD,r.getInternalPort(),r.getExternalPort(),
                 r.getLifetimeSeconds(),external,null,s.gatewayAddress);
@@ -214,10 +212,30 @@ public final class UpnpIgdClient {
         }
         return result;
     }
+    private static String between(String value,String open,String close) {
+        int start=value.indexOf(open);
+        if (start<0) return null;
+        start+=open.length();
+        int end=value.indexOf(close,start);
+        return end<0 ? null : value.substring(start,end);
+    }
+
     private static String maxAge(String value) {
         if (value==null) return null;
-        Matcher m=Pattern.compile("(?i)max-age\\s*=\\s*(\\d+)").matcher(value);
-        return m.find() ? m.group(1) : null;
+        String lower=value.toLowerCase(Locale.ENGLISH);
+        int from=0, i;
+        while ((i=lower.indexOf("max-age",from))>=0) {
+            int p=i+7;
+            while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
+            if (p<value.length() && value.charAt(p++)=='=') {
+                while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
+                int start=p;
+                while (p<value.length() && value.charAt(p)>='0' && value.charAt(p)<='9') p++;
+                if (p>start) return value.substring(start,p);
+            }
+            from=i+7;
+        }
+        return null;
     }
     private static boolean gatewayTarget(String value) {
         if (value==null) return false;
@@ -231,9 +249,17 @@ public final class UpnpIgdClient {
                 || type.startsWith("urn:schemas-upnp-org:service:WANPPPConnection:"));
     }
     private static int score(String type) {
-        Matcher m=VERSION.matcher(type);
-        return (type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:") ? 1000 : 0)
-                +(m.find() ? Integer.parseInt(m.group(1)) : 0);
+        int rank=type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:") ? 1000 : 0;
+        int colon=type.lastIndexOf(':');
+        if (colon>=0) {
+            String version=type.substring(colon+1);
+            if (!version.isEmpty()) {
+                for (int i=0;i<version.length();i++)
+                    if (version.charAt(i)<'0' || version.charAt(i)>'9') return rank;
+                return rank+Integer.parseInt(version);
+            }
+        }
+        return rank;
     }
     private static String child(Element e,String name) {
         NodeList n=e.getElementsByTagName(name);

@@ -133,15 +133,14 @@ public final class UpnpIgdClient {
             f.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD,"");
             XMLStreamReader x=f.createXMLStreamReader(c.getInputStream());
             String base=null,type=null,control=null,bestType=null,bestControl=null;
-            boolean service=false;
             while (x.hasNext()) {
                 int event=x.next();
                 if (event==XMLStreamConstants.START_ELEMENT) {
                     String name=x.getLocalName();
                     if ("URLBase".equals(name)) base=x.getElementText();
-                    else if ("service".equals(name)) { service=true; type=control=null; }
-                    else if (service && "serviceType".equals(name)) type=x.getElementText();
-                    else if (service && "controlURL".equals(name)) control=x.getElementText();
+                    else if ("service".equals(name)) type=control=null;
+                    else if ("serviceType".equals(name)) type=x.getElementText();
+                    else if ("controlURL".equals(name)) control=x.getElementText();
                 } else if (event==XMLStreamConstants.END_ELEMENT && "service".equals(x.getLocalName())) {
                     if (mappingService(type) && control!=null && !control.isEmpty()
                             && (bestControl==null || type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
@@ -149,7 +148,6 @@ public final class UpnpIgdClient {
                         bestType=type;
                         bestControl=control;
                     }
-                    service=false;
                 }
             }
             x.close();

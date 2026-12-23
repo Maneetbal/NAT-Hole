@@ -34,6 +34,8 @@ jobs:
           java-version: "8"
           cache: maven
       - run: mvn --batch-mode --no-transfer-progress -DskipTests package
+      - name: Strip unused internal class metadata
+        run: python3 tools/strip_internal_metadata.py target/nmpf-lib-0.1.0.jar
       - name: Verify packaged public API
         run: |
           javap -classpath target/nmpf-lib-0.1.0.jar -public io.github.that1tg.nmpflib.NmpfClient > target/nmpf-client-api.txt

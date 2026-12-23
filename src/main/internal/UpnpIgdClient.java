@@ -19,7 +19,7 @@ public final class UpnpIgdClient {
 
     List<Service> discoverAll() throws NmpfException {
         List<InetAddress> locals=localAddresses();
-        if (locals.isEmpty()) throw new NmpfException("No usable IPv4 interface for UPnP discovery");
+        if (locals.isEmpty()) throw new NmpfException("No IPv4 interface for UPnP");
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,locals.size()));
         List<Future<List<Service>>> futures=new ArrayList<Future<List<Service>>>();
         try {
@@ -29,7 +29,7 @@ public final class UpnpIgdClient {
                 for (Service s:f.get(timeout*2L+750,TimeUnit.MILLISECONDS))
                     found.put(s.gatewayAddress.getHostAddress()+"|"+s.localAddress+"|"+s.control,s);
             } catch (Exception e) { f.cancel(true); }
-            if (found.isEmpty()) throw new NmpfException("No compatible UPnP IGD responded to SSDP discovery");
+            if (found.isEmpty()) throw new NmpfException("No UPnP IGD response");
             return Collections.unmodifiableList(new ArrayList<Service>(found.values()));
         } finally { pool.shutdownNow(); }
     }
@@ -46,7 +46,7 @@ public final class UpnpIgdClient {
             try { return map(r,s); }
             catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
         }
-        throw new NmpfException("No discovered UPnP gateway accepted the mapping",failure);
+        throw new NmpfException("No UPnP gateway accepted mapping",failure);
     }
 
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
@@ -56,7 +56,7 @@ public final class UpnpIgdClient {
             try { soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s)); return; }
             catch (NmpfException e) { failure=e; }
         }
-        throw new NmpfException("Could not rediscover the UPnP gateway that owns this mapping",failure);
+        throw new NmpfException("UPnP mapping gateway not found",failure);
     }
 
     private PortMappingResult map(PortMappingRequest r,Service s) throws NmpfException {
@@ -170,7 +170,7 @@ public final class UpnpIgdClient {
             if (status>=400) throw new NmpfException("UPnP "+action+" failed (HTTP "+status+"): "+response);
             return response;
         } catch (NmpfException e) { throw e; }
-        catch (Exception e) { throw new NmpfException("UPnP SOAP "+action+" failed",e); }
+        catch (Exception e) { throw new NmpfException("UPnP "+action+" failed",e); }
         finally { if (c!=null) c.disconnect(); }
     }
 
@@ -189,7 +189,7 @@ public final class UpnpIgdClient {
                             && !a.isMulticastAddress() && !result.contains(a)) result.add(a);
                 }
             }
-        } catch (SocketException e) { throw new NmpfException("Could not enumerate network interfaces",e); }
+        } catch (SocketException e) { throw new NmpfException("Network interface enumeration failed",e); }
         return result;
     }
 

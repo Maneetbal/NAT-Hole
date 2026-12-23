@@ -245,9 +245,9 @@ public final class UpnpIgdClient {
     }
     private static boolean gatewayTarget(String value) {
         if (value==null) return false;
-        return value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,53)
-                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,46)
-                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,47);
+        return value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50)
+                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,45)
+                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,46);
     }
     private static boolean mappingService(String type) {
         return type!=null && (type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")

@@ -10,14 +10,14 @@ public final class NatPmpClient {
 
     /** Sends the NAT-PMP public-address request; valid error replies still confirm NAT-PMP support. */
     public static InetAddress discoverExternalAddress(InetAddress gateway,int timeout) throws NmpfException {
-        if (!(gateway instanceof Inet4Address)) throw new NmpfException("NAT-PMP requires an IPv4 gateway");
+        if (!(gateway instanceof Inet4Address)) throw new NmpfException("NAT-PMP requires IPv4");
         byte[] b=DatagramSupport.exchange(gateway,new byte[] {0,0},timeout);
-        if (b.length<12 || b[0]!=0 || (b[1]&255)!=128) throw new NmpfException("Invalid NAT-PMP address response");
+        if (b.length<12 || b[0]!=0 || (b[1]&255)!=128) throw new NmpfException("Invalid NAT-PMP address reply");
         int code=DatagramSupport.u16(b,2);
-        if (code==1) throw new NmpfException("NAT-PMP version 0 is unsupported");
+        if (code==1) throw new NmpfException("NAT-PMP v0 unsupported");
         if (code!=0) return null;
         try { return InetAddress.getByAddress(new byte[] {b[8],b[9],b[10],b[11]}); }
-        catch (UnknownHostException e) { throw new NmpfException("Invalid NAT-PMP external address",e); }
+        catch (UnknownHostException e) { throw new NmpfException("Invalid NAT-PMP external IP",e); }
     }
 
     public PortMappingResult map(PortMappingRequest r) throws NmpfException {
@@ -44,7 +44,7 @@ public final class NatPmpClient {
         return b;
     }
     private static void validate(byte[] b,int op) throws NmpfException {
-        if (b.length<16 || b[0]!=0 || (b[1]&255)!=128+op) throw new NmpfException("Invalid NAT-PMP response");
+        if (b.length<16 || b[0]!=0 || (b[1]&255)!=128+op) throw new NmpfException("Invalid NAT-PMP reply");
         DatagramSupport.result(DatagramSupport.u16(b,2),"NAT-PMP");
     }
 }

@@ -17,9 +17,9 @@ final class DatagramSupport {
             return java.util.Arrays.copyOfRange(packet.getData(),packet.getOffset(),
                     packet.getOffset()+packet.getLength());
         } catch (SocketTimeoutException e) {
-            throw new NmpfException("Timed out waiting for gateway response", e);
+            throw new NmpfException("Gateway response timeout", e);
         } catch (IOException e) {
-            throw new NmpfException("Gateway UDP exchange failed", e);
+            throw new NmpfException("Gateway UDP failed", e);
         }
     }
 
@@ -30,7 +30,7 @@ final class DatagramSupport {
             if (local == null || local.isAnyLocalAddress()) throw new IOException("No route");
             return local;
         } catch (IOException e) {
-            throw new NmpfException("Could not determine the local gateway-facing address", e);
+            throw new NmpfException("Local gateway address unavailable", e);
         }
     }
     static int u16(byte[] b,int i) { return (b[i]&255)<<8 | b[i+1]&255; }
@@ -42,6 +42,6 @@ final class DatagramSupport {
         b[i]=(byte)(n>>>24); b[i+1]=(byte)(n>>>16); b[i+2]=(byte)(n>>>8); b[i+3]=(byte)n;
     }
     static void result(int code,String name) throws NmpfException {
-        if (code != 0) throw new NmpfException(name + " gateway result code " + code);
+        if (code != 0) throw new NmpfException(name + " result " + code);
     }
 }

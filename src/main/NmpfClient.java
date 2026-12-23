@@ -33,7 +33,7 @@ public final class NmpfClient {
                     try { return mapOn(request,p,g.getGatewayAddress()); }
                     catch (NmpfException e) { failure.addSuppressed(e); }
         } catch (NmpfException e) { failure.addSuppressed(e); }
-        throw new NmpfException("No supported mapping protocol succeeded",failure);
+        throw new NmpfException("No mapping protocol succeeded",failure);
     }
 
     public PortMappingResult mapWithProtocol(PortMappingRequest request,MappingProtocol protocol)
@@ -46,7 +46,7 @@ public final class NmpfClient {
         for (GatewayInfo g:discoverGateways()) if (g.supports(protocol))
             try { return mapOn(request,protocol,g.getGatewayAddress()); }
             catch (NmpfException e) { failure=e; }
-        throw new NmpfException("No discovered gateway supports "+protocol,failure);
+        throw new NmpfException("Gateway lacks "+protocol,failure);
     }
 
     /** Renews a mapping while retaining its original gateway and PCP nonce. */
@@ -57,12 +57,12 @@ public final class NmpfClient {
         if (protocol==MappingProtocol.UPNP_IGD)
             return new UpnpIgdClient(timeout).map(request,mapping.getGatewayAddress());
         InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
-        if (target==null) throw new NmpfException("The original mapping gateway is unavailable");
+        if (target==null) throw new NmpfException("Original mapping gateway unavailable");
         if (protocol==MappingProtocol.PCP)
             return new PcpClient(target,timeout).map(request,mapping.getNonce());
         if (protocol==MappingProtocol.NAT_PMP)
             return new NatPmpClient(target,timeout).map(request);
-        throw new NmpfException("Unsupported mapping protocol: "+protocol);
+        throw new NmpfException("Unsupported protocol: "+protocol);
     }
 
     public void unmap(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
@@ -77,7 +77,7 @@ public final class NmpfClient {
         for (GatewayInfo g:discoverGateways()) if (g.supports(mapping.getProtocol()))
             try { unmapOn(request,mapping,g.getGatewayAddress()); return; }
             catch (NmpfException e) { failure=e; }
-        throw new NmpfException("Could not find the gateway that owns this mapping",failure);
+        throw new NmpfException("Mapping gateway not found",failure);
     }
 
     private PortMappingResult mapOn(PortMappingRequest r,MappingProtocol p,InetAddress g)
@@ -100,15 +100,15 @@ public final class NmpfClient {
         private int timeout=3000;
         public Builder gatewayAddress(String address) {
             try { gateway=InetAddress.getByName(address); }
-            catch (UnknownHostException e) { throw new IllegalArgumentException("Invalid gateway address",e); }
+            catch (UnknownHostException e) { throw new IllegalArgumentException("Invalid gateway",e); }
             return this;
         }
         public Builder gatewayAddress(InetAddress address) {
-            if (address==null) throw new IllegalArgumentException("gateway must not be null");
+            if (address==null) throw new IllegalArgumentException("gateway required");
             gateway=address; return this;
         }
         public Builder timeoutMillis(int value) {
-            if (value<100 || value>60000) throw new IllegalArgumentException("timeoutMillis must be 100-60000");
+            if (value<100 || value>60000) throw new IllegalArgumentException("timeoutMillis out of range");
             timeout=value; return this;
         }
         public NmpfClient build() { return new NmpfClient(this); }

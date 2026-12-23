@@ -17,7 +17,7 @@ public final class PcpClient {
         System.arraycopy(pcpAddress(DatagramSupport.localAddress(gateway)),0,b,8,16);
         byte[] response=DatagramSupport.exchange(gateway,b,timeout);
         if (response.length<24 || response[0]!=2 || (response[1]&255)!=128)
-            throw new NmpfException("Invalid PCP ANNOUNCE response");
+            throw new NmpfException("Invalid PCP ANNOUNCE");
         return (response[3]&255)!=1;
     }
 
@@ -28,13 +28,13 @@ public final class PcpClient {
     }
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         byte[] nonce=m.getNonce();
-        if (nonce==null) throw new NmpfException("PCP nonce unavailable; cannot safely remove mapping");
+        if (nonce==null) throw new NmpfException("PCP nonce unavailable; cleanup skipped");
         parse(DatagramSupport.exchange(gateway,packet(r,nonce,0),timeout),nonce);
     }
 
     private byte[] packet(PortMappingRequest r,byte[] nonce,long lease) throws NmpfException {
         if (gateway.isMulticastAddress() || gateway.isAnyLocalAddress())
-            throw new NmpfException("PCP gateway must be unicast");
+            throw new NmpfException("PCP gateway not unicast");
         byte[] b=new byte[60]; b[0]=2; b[1]=1; DatagramSupport.put32(b,4,lease);
         System.arraycopy(pcpAddress(DatagramSupport.localAddress(gateway)),0,b,8,16);
         System.arraycopy(nonce,0,b,24,12); b[36]=(byte)r.getProtocol().getIpProtocolNumber();
@@ -50,7 +50,7 @@ public final class PcpClient {
 
     private PortMappingResult parse(byte[] b,byte[] nonce) throws NmpfException {
         if (b.length<60 || b[0]!=2 || (b[1]&128)==0 || (b[1]&127)!=1)
-            throw new NmpfException("Invalid PCP MAP response");
+            throw new NmpfException("Invalid PCP MAP");
         DatagramSupport.result(b[3]&255,"PCP");
         if (!Arrays.equals(nonce,Arrays.copyOfRange(b,24,36))) throw new NmpfException("PCP nonce mismatch");
         byte[] raw=Arrays.copyOfRange(b,44,60);
@@ -61,6 +61,6 @@ public final class PcpClient {
                     : InetAddress.getByAddress(raw);
             return new PortMappingResult(MappingProtocol.PCP,DatagramSupport.u16(b,40),DatagramSupport.u16(b,42),
                     (int)Math.min(Integer.MAX_VALUE,DatagramSupport.u32(b,4)),external,nonce,gateway);
-        } catch (UnknownHostException e) { throw new NmpfException("Invalid PCP external address",e); }
+        } catch (UnknownHostException e) { throw new NmpfException("Invalid PCP external IP",e); }
     }
 }

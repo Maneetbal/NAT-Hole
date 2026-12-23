@@ -14,9 +14,8 @@ final class DatagramSupport {
             byte[] data=new byte[1024];
             DatagramPacket packet=new DatagramPacket(data, data.length);
             socket.receive(packet);
-            byte[] result=new byte[packet.getLength()];
-            System.arraycopy(data, packet.getOffset(), result, 0, result.length);
-            return result;
+            return java.util.Arrays.copyOfRange(packet.getData(),packet.getOffset(),
+                    packet.getOffset()+packet.getLength());
         } catch (SocketTimeoutException e) {
             throw new NmpfException("Timed out waiting for gateway response", e);
         } catch (IOException e) {

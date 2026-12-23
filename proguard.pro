@@ -6,6 +6,5 @@
 
 -keepattributes Exceptions,Signature,InnerClasses
 -optimizationpasses 7
--allowaccessmodification
 -overloadaggressively
 -repackageclasses

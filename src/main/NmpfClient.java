@@ -7,9 +7,8 @@ import java.util.List;
 /** Main NMPF API. Run network operations off latency-sensitive threads. */
 public final class NmpfClient {
     private final InetAddress gateway;
-    private final MappingProtocol mappingProtocol;
     private final int timeout;
-    private NmpfClient(Builder b) { gateway=b.gateway; mappingProtocol=b.mappingProtocol; timeout=b.timeout; }
+    private NmpfClient(Builder b) { gateway=b.gateway; timeout=b.timeout; }
     public static Builder builder() { return new Builder(); }
 
     /** Discovers UPnP devices and probes routed gateways for PCP/NAT-PMP. */
@@ -20,7 +19,6 @@ public final class NmpfClient {
     /** Tries UPnP, PCP, then NAT-PMP. */
     public PortMappingResult map(PortMappingRequest request) throws NmpfException {
         check(request);
-        if (mappingProtocol!=null) return mapWithProtocol(request,mappingProtocol);
         NmpfException failure;
         try { return mapWithProtocol(request,MappingProtocol.UPNP_IGD); }
         catch (NmpfException e) { failure=e; }
@@ -99,7 +97,6 @@ public final class NmpfClient {
 
     public static final class Builder {
         private InetAddress gateway;
-        private MappingProtocol mappingProtocol;
         private int timeout=3000;
         public Builder gatewayAddress(String address) {
             try { gateway=InetAddress.getByName(address); }
@@ -109,10 +106,6 @@ public final class NmpfClient {
         public Builder gatewayAddress(InetAddress address) {
             if (address==null) throw new IllegalArgumentException("gateway must not be null");
             gateway=address; return this;
-        }
-        public Builder mappingProtocol(MappingProtocol value) {
-            if (value==null) throw new IllegalArgumentException("mappingProtocol must not be null");
-            mappingProtocol=value; return this;
         }
         public Builder timeoutMillis(int value) {
             if (value<100 || value>60000) throw new IllegalArgumentException("timeoutMillis must be 100-60000");

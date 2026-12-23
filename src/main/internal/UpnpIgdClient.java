@@ -196,18 +196,18 @@ public final class UpnpIgdClient {
     private static String[] headers(DatagramPacket packet) {
         String raw=new String(packet.getData(),packet.getOffset(),packet.getLength(),StandardCharsets.US_ASCII);
         String[] lines=raw.split("\\r?\\n");
-        if (lines.length==0 || !(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200")))
+        if (!(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200")))
             return null;
-        String[] h=new String[2];
+        String st=null,location=null;
         for (int i=1;i<lines.length;i++) {
             String line=lines[i];
             int colon=line.indexOf(':');
             if (colon<=0) continue;
             String key=line.substring(0,colon).trim();
-            int index=key.equalsIgnoreCase("st") ? 0 : key.equalsIgnoreCase("location") ? 1 : -1;
-            if (index>=0 && h[index]==null) h[index]=line.substring(colon+1).trim();
+            if (st==null && "st".equalsIgnoreCase(key)) st=line.substring(colon+1).trim();
+            else if (location==null && "location".equalsIgnoreCase(key)) location=line.substring(colon+1).trim();
         }
-        return h;
+        return new String[] {st,location};
     }
     private static String between(String value,String open,String close) {
         int start=value.indexOf(open);

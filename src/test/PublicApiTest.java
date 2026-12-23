@@ -16,6 +16,7 @@ public class PublicApiTest {
         Class<?> builder=NmpfClient.Builder.class;
         publicMethod(builder, "gatewayAddress", String.class);
         publicMethod(builder, "gatewayAddress", java.net.InetAddress.class);
+        publicMethod(builder, "mappingProtocol", MappingProtocol.class);
         publicMethod(builder, "timeoutMillis", int.class);
         publicMethod(builder, "build");
     }

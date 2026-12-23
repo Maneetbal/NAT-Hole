@@ -110,9 +110,9 @@ public final class UpnpIgdClient {
                 DatagramPacket packet=new DatagramPacket(data,data.length);
                 try { socket.receive(packet); } catch (SocketTimeoutException e) { continue; }
                 String[] h=headers(packet);
-                if (h==null || h[0]==null || !gatewayTarget(h[1]) || zeroMaxAge(h[2])) continue;
+                if (h==null || !gatewayTarget(h[0])) continue;
                 try {
-                    URL location=new URL(h[3]);
+                    URL location=new URL(h[1]);
                     if (!("http".equalsIgnoreCase(location.getProtocol())
                             || "https".equalsIgnoreCase(location.getProtocol()))) continue;
                     Service s=description(location,packet.getAddress(),local);
@@ -133,7 +133,7 @@ public final class UpnpIgdClient {
             f.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD,"");
             XMLStreamReader x=f.createXMLStreamReader(c.getInputStream());
             String base=null,type=null,control=null,bestType=null,bestControl=null;
-            int best=-1; boolean service=false;
+            boolean service=false;
             while (x.hasNext()) {
                 int event=x.next();
                 if (event==XMLStreamConstants.START_ELEMENT) {
@@ -143,9 +143,11 @@ public final class UpnpIgdClient {
                     else if (service && "serviceType".equals(name)) type=x.getElementText();
                     else if (service && "controlURL".equals(name)) control=x.getElementText();
                 } else if (event==XMLStreamConstants.END_ELEMENT && "service".equals(x.getLocalName())) {
-                    if (mappingService(type) && control!=null && !control.isEmpty()) {
-                        int rank=score(type);
-                        if (rank>best) { best=rank; bestType=type; bestControl=control; }
+                    if (mappingService(type) && control!=null && !control.isEmpty()
+                            && (bestControl==null || type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
+                            && !bestType.startsWith("urn:schemas-upnp-org:service:WANIPConnection:"))) {
+                        bestType=type;
+                        bestControl=control;
                     }
                     service=false;
                 }
@@ -206,14 +208,13 @@ public final class UpnpIgdClient {
         String[] lines=raw.split("\\r?\\n");
         if (lines.length==0 || !(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200")))
             return null;
-        String[] h=new String[4];
+        String[] h=new String[2];
         for (int i=1;i<lines.length;i++) {
             String line=lines[i];
             int colon=line.indexOf(':');
             if (colon<=0) continue;
             String key=line.substring(0,colon).trim();
-            int index=key.equalsIgnoreCase("usn") ? 0 : key.equalsIgnoreCase("st") ? 1
-                    : key.equalsIgnoreCase("cache-control") ? 2 : key.equalsIgnoreCase("location") ? 3 : -1;
+            int index=key.equalsIgnoreCase("st") ? 0 : key.equalsIgnoreCase("location") ? 1 : -1;
             if (index>=0 && h[index]==null) h[index]=line.substring(colon+1).trim();
         }
         return h;
@@ -226,19 +227,6 @@ public final class UpnpIgdClient {
         return end<0 ? null : value.substring(start,end);
     }
 
-    private static boolean zeroMaxAge(String value) {
-        if (value==null) return false;
-        for (int i=0;i<=value.length()-7;i++) if (value.regionMatches(true,i,"max-age",0,7)) {
-            int p=i+7;
-            while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
-            if (p==value.length() || value.charAt(p++)!='=') continue;
-            while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
-            int start=p;
-            while (p<value.length() && value.charAt(p)>='0' && value.charAt(p)<='9') p++;
-            if (p>start) return p-start==1 && value.charAt(start)=='0';
-        }
-        return false;
-    }
     private static boolean gatewayTarget(String value) {
         if (value==null) return false;
         return value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50)
@@ -248,19 +236,6 @@ public final class UpnpIgdClient {
     private static boolean mappingService(String type) {
         return type!=null && (type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
                 || type.startsWith("urn:schemas-upnp-org:service:WANPPPConnection:"));
-    }
-    private static int score(String type) {
-        int rank=type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:") ? 1000 : 0;
-        int colon=type.lastIndexOf(':');
-        if (colon>=0) {
-            String version=type.substring(colon+1);
-            if (!version.isEmpty()) {
-                for (int i=0;i<version.length();i++)
-                    if (version.charAt(i)<'0' || version.charAt(i)>'9') return rank;
-                return rank+Integer.parseInt(version);
-            }
-        }
-        return rank;
     }
     private static String tag(String name,Object value) { return "<"+name+">"+value+"</"+name+">"; }
     private static String escape(String s) {

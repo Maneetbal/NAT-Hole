@@ -101,14 +101,14 @@ public final class UpnpIgdClient {
                         .getBytes(StandardCharsets.US_ASCII);
                 socket.send(new DatagramPacket(data,data.length,multicast,PORT));
             }
-            long end=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout);
+            long end=System.currentTimeMillis()+timeout;
             while (true) {
-                long remaining=end-System.nanoTime();
+                long remaining=end-System.currentTimeMillis();
                 if (remaining<=0) break;
-                socket.setSoTimeout((int)Math.max(1,Math.min(250,TimeUnit.NANOSECONDS.toMillis(remaining))));
+                socket.setSoTimeout((int)remaining);
                 byte[] data=new byte[4096];
                 DatagramPacket packet=new DatagramPacket(data,data.length);
-                try { socket.receive(packet); } catch (SocketTimeoutException e) { continue; }
+                try { socket.receive(packet); } catch (SocketTimeoutException e) { break; }
                 String[] h=headers(packet);
                 if (h==null || !gatewayTarget(h[0])) continue;
                 try {

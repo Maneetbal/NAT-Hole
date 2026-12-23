@@ -8,3 +8,4 @@
 -optimizationpasses 7
 -allowaccessmodification
 -overloadaggressively
+-repackageclasses

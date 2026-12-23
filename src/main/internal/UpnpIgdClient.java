@@ -110,11 +110,11 @@ public final class UpnpIgdClient {
                 byte[] data=new byte[4096];
                 DatagramPacket packet=new DatagramPacket(data,data.length);
                 try { socket.receive(packet); } catch (SocketTimeoutException e) { continue; }
-                Map<String,String> headers=headers(packet);
-                if (headers==null || !headers.containsKey("usn") || !gatewayTarget(headers.get("st"))
-                        || "0".equals(maxAge(headers.get("cache-control")))) continue;
+                String[] h=headers(packet);
+                if (h==null || h[0]==null || !gatewayTarget(h[1])
+                        || "0".equals(maxAge(h[2]))) continue;
                 try {
-                    URL location=new URL(headers.get("location"));
+                    URL location=new URL(h[3]);
                     if (!("http".equalsIgnoreCase(location.getProtocol())
                             || "https".equalsIgnoreCase(location.getProtocol()))) continue;
                     Service s=description(location,packet.getAddress(),local);
@@ -199,18 +199,26 @@ public final class UpnpIgdClient {
         return result;
     }
 
-    private static Map<String,String> headers(DatagramPacket packet) {
-        String[] lines=new String(packet.getData(),packet.getOffset(),packet.getLength(),
-                StandardCharsets.US_ASCII).split("\\r?\\n");
-        if (lines.length==0 || !(lines[0].startsWith("HTTP/1.1 200") || lines[0].startsWith("HTTP/1.0 200")))
-            return null;
-        Map<String,String> result=new HashMap<String,String>();
-        for (int i=1;i<lines.length;i++) {
-            int colon=lines[i].indexOf(':');
-            if (colon>0) result.putIfAbsent(lines[i].substring(0,colon).trim().toLowerCase(Locale.ENGLISH),
-                    lines[i].substring(colon+1).trim());
+    private static String[] headers(DatagramPacket packet) {
+        String raw=new String(packet.getData(),packet.getOffset(),packet.getLength(),StandardCharsets.US_ASCII);
+        int line=raw.indexOf('\n');
+        if (line<0 || !(raw.startsWith("HTTP/1.1 200") || raw.startsWith("HTTP/1.0 200"))) return null;
+        String[] h=new String[4];
+        for (int p=line+1;p<raw.length();) {
+            int end=raw.indexOf('\n',p);
+            if (end<0) end=raw.length();
+            int colon=raw.indexOf(':',p);
+            if (colon>p && colon<end) {
+                int n=colon-p, index=-1;
+                if (n==3 && raw.regionMatches(true,p,"usn",0,3)) index=0;
+                else if (n==2 && raw.regionMatches(true,p,"st",0,2)) index=1;
+                else if (n==13 && raw.regionMatches(true,p,"cache-control",0,13)) index=2;
+                else if (n==8 && raw.regionMatches(true,p,"location",0,8)) index=3;
+                if (index>=0 && h[index]==null) h[index]=raw.substring(colon+1,end).trim();
+            }
+            p=end+1;
         }
-        return result;
+        return h;
     }
     private static String between(String value,String open,String close) {
         int start=value.indexOf(open);
@@ -222,9 +230,8 @@ public final class UpnpIgdClient {
 
     private static String maxAge(String value) {
         if (value==null) return null;
-        String lower=value.toLowerCase(Locale.ENGLISH);
-        int from=0, i;
-        while ((i=lower.indexOf("max-age",from))>=0) {
+        int i;
+        for (i=0;i<=value.length()-7;i++) if (value.regionMatches(true,i,"max-age",0,7)) {
             int p=i+7;
             while (p<value.length() && Character.isWhitespace(value.charAt(p))) p++;
             if (p<value.length() && value.charAt(p++)=='=') {
@@ -233,16 +240,14 @@ public final class UpnpIgdClient {
                 while (p<value.length() && value.charAt(p)>='0' && value.charAt(p)<='9') p++;
                 if (p>start) return value.substring(start,p);
             }
-            from=i+7;
         }
         return null;
     }
     private static boolean gatewayTarget(String value) {
         if (value==null) return false;
-        String s=value.toLowerCase(Locale.ENGLISH);
-        return s.startsWith("urn:schemas-upnp-org:device:internetgatewaydevice:")
-                || s.startsWith("urn:schemas-upnp-org:service:wanipconnection:")
-                || s.startsWith("urn:schemas-upnp-org:service:wanpppconnection:");
+        return value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,53)
+                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,46)
+                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,47);
     }
     private static boolean mappingService(String type) {
         return type!=null && (type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")

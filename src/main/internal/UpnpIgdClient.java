@@ -45,9 +45,17 @@ public final class UpnpIgdClient {
     }
 
     public PortMappingResult map(PortMappingRequest r) throws NmpfException {
+        return map(r,(InetAddress)null);
+    }
+
+    /** Renews a mapping through its original UPnP gateway when one is known. */
+    public PortMappingResult map(PortMappingRequest r,InetAddress preferredGateway) throws NmpfException {
         NmpfException failure=null;
-        for (Service s:discoverAll()) try { return map(r,s); }
-        catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
+        for (Service s:discoverAll()) {
+            if (preferredGateway!=null && !preferredGateway.equals(s.gatewayAddress)) continue;
+            try { return map(r,s); }
+            catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
+        }
         throw new NmpfException("No discovered UPnP gateway accepted the mapping",failure);
     }
 

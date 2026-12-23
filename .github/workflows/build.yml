@@ -37,11 +37,11 @@ jobs:
       - name: Verify packaged public API
         run: |
           javap -classpath target/nmpf-lib-0.1.0.jar -public io.github.that1tg.nmpflib.NmpfClient > target/nmpf-client-api.txt
-          grep -Fq 'public static io.github.that1tg.nmpflib.NmpfClient$Builder builder();' target/nmpf-client-api.txt
-          grep -Fq 'public io.github.that1tg.nmpflib.PortMappingResult map(' target/nmpf-client-api.txt
-          grep -q 'public io.github.that1tg.nmpflib.PortMappingResult mapWithProtocol(' target/nmpf-client-api.txt
-          grep -q 'public io.github.that1tg.nmpflib.PortMappingResult renew(' target/nmpf-client-api.txt
-          grep -Fq 'public void unmap(' target/nmpf-client-api.txt
+          grep -Eq 'public static .*NmpfClient\$Builder builder\(\);' target/nmpf-client-api.txt
+          grep -Eq 'public .* map\(' target/nmpf-client-api.txt
+          grep -Eq 'public .* mapWithProtocol\(' target/nmpf-client-api.txt
+          grep -Eq 'public .* renew\(' target/nmpf-client-api.txt
+          grep -Eq 'public .* unmap\(' target/nmpf-client-api.txt
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

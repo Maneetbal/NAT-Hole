@@ -13,7 +13,7 @@ public final class GatewayDiscovery {
         List<DefaultGatewayResolver.GatewayRoute> routes=DefaultGatewayResolver.discover(timeout);
         if (configuredGateway!=null) routes.add(DefaultGatewayResolver.forGateway(configuredGateway));
 
-        ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,Math.max(1,1+routes.size()*2)));
+        ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,1+routes.size()*2));
         Map<String,GatewayInfo> found=new LinkedHashMap<String,GatewayInfo>();
         Future<List<UpnpIgdClient.Service>> upnp=pool.submit(() -> new UpnpIgdClient(timeout).discoverAll());
         List<Future<GatewayInfo>> probes=new ArrayList<Future<GatewayInfo>>();

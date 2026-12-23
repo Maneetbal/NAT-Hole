@@ -154,7 +154,8 @@ final class DefaultGatewayResolver {
         try {
             p=new ProcessBuilder(command).redirectErrorStream(true).start();
             if (!p.waitFor(timeout,TimeUnit.MILLISECONDS)) { p.destroyForcibly(); return ""; }
-            try (InputStream in=p.getInputStream(); ByteArrayOutputStream out=new ByteArrayOutputStream()) {
+            try (InputStream in=p.getInputStream()) {
+                ByteArrayOutputStream out=new ByteArrayOutputStream();
                 byte[] b=new byte[1024]; int n;
                 while ((n=in.read(b))!=-1) out.write(b,0,n);
                 return new String(out.toByteArray(),"UTF-8");

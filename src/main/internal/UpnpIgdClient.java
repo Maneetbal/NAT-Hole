@@ -218,8 +218,7 @@ public final class UpnpIgdClient {
     }
 
     private static boolean gatewayTarget(String value) {
-        return value!=null && (value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50)
-                || mappingService(value));
+        return value!=null && value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50);
     }
     private static boolean mappingService(String type) {
         return type!=null && (type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,45)

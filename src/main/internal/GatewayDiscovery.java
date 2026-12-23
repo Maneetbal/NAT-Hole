@@ -10,8 +10,7 @@ public final class GatewayDiscovery {
     private GatewayDiscovery() {}
 
     public static List<GatewayInfo> discover(int timeout,InetAddress configuredGateway) throws NmpfException {
-        List<DefaultGatewayResolver.GatewayRoute> routes=new ArrayList<DefaultGatewayResolver.GatewayRoute>(
-                DefaultGatewayResolver.discover(timeout));
+        List<DefaultGatewayResolver.GatewayRoute> routes=DefaultGatewayResolver.discover(timeout);
         if (configuredGateway!=null) routes.add(DefaultGatewayResolver.forGateway(configuredGateway));
 
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,Math.max(1,1+routes.size()*2)));

@@ -7,8 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.concurrent.*;
 import javax.xml.XMLConstants;
-import javax.xml.parsers.DocumentBuilderFactory;
-import org.w3c.dom.*;
+import javax.xml.stream.*;
 
 /** Dependency-free UPnP IGD discovery and SOAP mapping client. */
 public final class UpnpIgdClient {
@@ -129,30 +128,34 @@ public final class UpnpIgdClient {
         HttpURLConnection c=(HttpURLConnection)location.openConnection();
         c.setConnectTimeout(timeout); c.setReadTimeout(timeout);
         try {
-            DocumentBuilderFactory f=DocumentBuilderFactory.newInstance();
-            f.setFeature("http://apache.org/xml/features/disallow-doctype-decl",true);
-            f.setFeature("http://xml.org/sax/features/external-general-entities",false);
-            f.setFeature("http://xml.org/sax/features/external-parameter-entities",false);
-            f.setXIncludeAware(false); f.setExpandEntityReferences(false);
-            f.setAttribute(XMLConstants.ACCESS_EXTERNAL_DTD,"");
-            f.setAttribute(XMLConstants.ACCESS_EXTERNAL_SCHEMA,"");
-            Document d=f.newDocumentBuilder().parse(c.getInputStream());
-            String base=child(d.getDocumentElement(),"URLBase");
-            URL root=base==null || base.trim().isEmpty() ? location : new URL(base.trim());
-            NodeList services=d.getElementsByTagName("service");
-            Service best=null; int score=-1;
-            NetworkInterface ni=NetworkInterface.getByInetAddress(local);
-            for (int i=0;i<services.getLength();i++) {
-                Element e=(Element)services.item(i);
-                String type=child(e,"serviceType"), control=child(e,"controlURL");
-                if (!mappingService(type) || control==null || control.isEmpty()) continue;
-                int rank=score(type);
-                if (rank>score) {
-                    best=new Service(new URL(root,control),type,gateway,local,ni==null ? null : ni.getName());
-                    score=rank;
+            XMLInputFactory f=XMLInputFactory.newFactory();
+            f.setProperty(XMLInputFactory.SUPPORT_DTD,false);
+            f.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES,false);
+            f.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD,"");
+            XMLStreamReader x=f.createXMLStreamReader(c.getInputStream());
+            String base=null,type=null,control=null,bestType=null,bestControl=null;
+            int best=-1; boolean service=false;
+            while (x.hasNext()) {
+                int event=x.next();
+                if (event==XMLStreamConstants.START_ELEMENT) {
+                    String name=x.getLocalName();
+                    if ("URLBase".equals(name)) base=x.getElementText();
+                    else if ("service".equals(name)) { service=true; type=control=null; }
+                    else if (service && "serviceType".equals(name)) type=x.getElementText();
+                    else if (service && "controlURL".equals(name)) control=x.getElementText();
+                } else if (event==XMLStreamConstants.END_ELEMENT && "service".equals(x.getLocalName())) {
+                    if (mappingService(type) && control!=null && !control.isEmpty()) {
+                        int rank=score(type);
+                        if (rank>best) { best=rank; bestType=type; bestControl=control; }
+                    }
+                    service=false;
                 }
             }
-            return best;
+            x.close();
+            if (bestControl==null) return null;
+            URL root=base==null || base.trim().isEmpty() ? location : new URL(base.trim());
+            NetworkInterface ni=NetworkInterface.getByInetAddress(local);
+            return new Service(new URL(root,bestControl),bestType,gateway,local,ni==null ? null : ni.getName());
         } finally { c.disconnect(); }
     }
 
@@ -265,10 +268,6 @@ public final class UpnpIgdClient {
             }
         }
         return rank;
-    }
-    private static String child(Element e,String name) {
-        NodeList n=e.getElementsByTagName(name);
-        return n.getLength()==0 ? null : n.item(0).getTextContent().trim();
     }
     private static String tag(String name,Object value) { return "<"+name+">"+value+"</"+name+">"; }
     private static String escape(String s) {

@@ -228,14 +228,12 @@ public final class UpnpIgdClient {
     }
 
     private static boolean gatewayTarget(String value) {
-        if (value==null) return false;
-        return value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50)
-                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,45)
-                || value.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,46);
+        return value!=null && (value.regionMatches(true,0,"urn:schemas-upnp-org:device:internetgatewaydevice:",0,50)
+                || mappingService(value));
     }
     private static boolean mappingService(String type) {
-        return type!=null && (type.startsWith("urn:schemas-upnp-org:service:WANIPConnection:")
-                || type.startsWith("urn:schemas-upnp-org:service:WANPPPConnection:"));
+        return type!=null && (type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanipconnection:",0,45)
+                || type.regionMatches(true,0,"urn:schemas-upnp-org:service:wanpppconnection:",0,46));
     }
     private static String tag(String name,Object value) { return "<"+name+">"+value+"</"+name+">"; }
     private static String escape(String s) {

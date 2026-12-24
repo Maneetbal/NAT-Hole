@@ -3,6 +3,7 @@ package io.github.that1tg.nmpflib.internal;
 import com.sun.net.httpserver.HttpServer;
 import io.github.that1tg.nmpflib.*;
 import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.net.InetAddress;
@@ -51,4 +52,19 @@ public class UpnpIgdClientTest {
             return new String(out.toByteArray(),StandardCharsets.UTF_8);
         }
     }
+    @Test public void rejectsOversizedSoapResponses() throws Exception {
+        byte[] body=new byte[65537];
+        try {
+            UpnpIgdClient.read(new ByteArrayInputStream(body));
+            fail("Expected response size limit");
+        } catch (IOException expected) {
+            assertTrue(expected.getMessage().contains("too large"));
+        }
+    }
+
+    @Test public void acceptsSoapResponsesAtSizeLimit() throws Exception {
+        byte[] body=new byte[65536];
+        assertEquals(body.length,UpnpIgdClient.read(new ByteArrayInputStream(body)).length);
+    }
+
 }

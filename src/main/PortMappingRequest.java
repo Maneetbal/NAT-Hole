@@ -10,7 +10,18 @@ public final class PortMappingRequest {
         internalPort=b.internalPort; externalPort=b.externalPort; lifetimeSeconds=b.lifetime;
         protocol=b.protocol; description=b.description;
     }
+    private PortMappingRequest(int port,TransportProtocol protocol,String description) {
+        if (port<1 || port>65535) throw new IllegalArgumentException("port must be 1-65535");
+        if (protocol==null) throw new IllegalArgumentException("protocol is required");
+        if (description==null || description.trim().isEmpty() || description.length()>64)
+            throw new IllegalArgumentException("description must contain 1-64 characters");
+        internalPort=externalPort=port; lifetimeSeconds=3600;
+        this.protocol=protocol; this.description=description;
+    }
     public static Builder builder() { return new Builder(); }
+    public static PortMappingRequest of(int port,TransportProtocol protocol,String description) {
+        return new PortMappingRequest(port,protocol,description);
+    }
     public int getInternalPort() { return internalPort; }
     public int getExternalPort() { return externalPort; }
     public int getLifetimeSeconds() { return lifetimeSeconds; }

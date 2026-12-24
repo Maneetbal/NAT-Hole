@@ -15,6 +15,8 @@ public final class UpnpIgdClient {
     private static final int PORT=1900;
     private static final String TARGET="urn:schemas-upnp-org:device:InternetGatewayDevice:1";
     private final int timeout;
+    private final Map<PortMappingResult,Service> activeMappings =
+            Collections.synchronizedMap(new IdentityHashMap<PortMappingResult,Service>());
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
     List<Service> discoverAll() throws NmpfException {
@@ -43,18 +45,46 @@ public final class UpnpIgdClient {
         NmpfException failure=null;
         for (Service s:discoverAll()) {
             if (preferredGateway!=null && !preferredGateway.equals(s.gatewayAddress)) continue;
-            try { return map(r,s); }
-            catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
+            try {
+                PortMappingResult result=map(r,s);
+                activeMappings.put(result,s);
+                return result;
+            } catch (NmpfException e) { if (failure==null) failure=e; else failure.addSuppressed(e); }
         }
         throw new NmpfException("No UPnP gateway accepted mapping",failure);
     }
 
+    /** Renews through the exact control URL that created the mapping when possible. */
+    public PortMappingResult renew(PortMappingRequest r,PortMappingResult previous) throws NmpfException {
+        Service service=activeMappings.get(previous);
+        if (service!=null) {
+            try {
+                PortMappingResult renewed=map(r,service);
+                activeMappings.remove(previous);
+                activeMappings.put(renewed,service);
+                return renewed;
+            } catch (NmpfException ignored) {
+                activeMappings.remove(previous);
+            }
+        }
+        return map(r,previous==null ? null : previous.getGatewayAddress());
+    }
+
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         NmpfException failure=null;
+        Service known=activeMappings.remove(m);
+        if (known!=null) {
+            try {
+                soap(known,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,known));
+                return;
+            } catch (NmpfException e) { failure=e; }
+        }
         for (Service s:discoverAll()) {
             if (m.getGatewayAddress()!=null && !m.getGatewayAddress().equals(s.gatewayAddress)) continue;
-            try { soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s)); return; }
-            catch (NmpfException e) { failure=e; }
+            try {
+                soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s));
+                return;
+            } catch (NmpfException e) { failure=e; }
         }
         throw new NmpfException("UPnP mapping gateway not found",failure);
     }

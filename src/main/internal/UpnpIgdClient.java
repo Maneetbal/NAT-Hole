@@ -14,6 +14,7 @@ public final class UpnpIgdClient {
     private static final String GROUP="239.255.255.250";
     private static final int PORT=1900;
     private static final String TARGET="urn:schemas-upnp-org:device:InternetGatewayDevice:1";
+    private static final int MAX_RESPONSE_BYTES=65536;
     private final int timeout;
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
@@ -266,12 +267,15 @@ public final class UpnpIgdClient {
         return s.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
                 .replace("\"","&quot;").replace("'","&apos;");
     }
-    private static byte[] read(InputStream in) throws IOException {
+    static byte[] read(InputStream in) throws IOException {
         if (in==null) return new byte[0];
         try (InputStream input=in) {
             ByteArrayOutputStream out=new ByteArrayOutputStream();
             byte[] b=new byte[4096]; int n;
-            while ((n=input.read(b))!=-1) out.write(b,0,n);
+            while ((n=input.read(b))!=-1) {
+                if (out.size()+n>MAX_RESPONSE_BYTES) throw new IOException("UPnP response too large");
+                out.write(b,0,n);
+            }
             return out.toByteArray();
         }
     }

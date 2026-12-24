@@ -67,4 +67,13 @@ public class UpnpIgdClientTest {
         assertEquals(body.length,UpnpIgdClient.read(new ByteArrayInputStream(body)).length);
     }
 
+    @Test public void rejectsUntrustedUpnpEndpoints() throws Exception {
+        InetAddress gateway=InetAddress.getByName("192.168.1.1");
+        assertTrue(UpnpIgdClient.trustedEndpoint(new java.net.URL("http://192.168.1.1:1900/device.xml"),gateway));
+        assertFalse(UpnpIgdClient.trustedEndpoint(new java.net.URL("http://192.168.1.2/device.xml"),gateway));
+        assertFalse(UpnpIgdClient.trustedEndpoint(new java.net.URL("http://example.com/device.xml"),gateway));
+        assertFalse(UpnpIgdClient.trustedEndpoint(new java.net.URL("http://192.168.1.1@evil.example/device.xml"),gateway));
+        assertFalse(UpnpIgdClient.trustedEndpoint(new java.net.URL("file:/etc/passwd"),gateway));
+    }
+
 }

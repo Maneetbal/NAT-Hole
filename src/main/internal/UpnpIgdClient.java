@@ -143,8 +143,7 @@ public final class UpnpIgdClient {
                 if (h==null || !gatewayTarget(h[0])) continue;
                 try {
                     URL location=new URL(h[1]);
-                    if (!("http".equalsIgnoreCase(location.getProtocol())
-                            || "https".equalsIgnoreCase(location.getProtocol()))) continue;
+                    if (!trustedEndpoint(location,packet.getAddress())) continue;
                     Service s=description(location,packet.getAddress(),local);
                     if (s!=null) found.put(s.gatewayAddress+"|"+s.control,s);
                 } catch (Exception ignored) {}
@@ -156,12 +155,16 @@ public final class UpnpIgdClient {
     private Service description(URL location,InetAddress gateway,InetAddress local) throws Exception {
         HttpURLConnection c=(HttpURLConnection)location.openConnection();
         c.setConnectTimeout(timeout); c.setReadTimeout(timeout);
+        c.setInstanceFollowRedirects(false);
         try {
+            int status=c.getResponseCode();
+            if (status<200 || status>=300) throw new IOException("UPnP description HTTP "+status);
+            byte[] document=read(c.getInputStream());
             XMLInputFactory f=XMLInputFactory.newFactory();
             f.setProperty(XMLInputFactory.SUPPORT_DTD,false);
             f.setProperty(XMLInputFactory.IS_SUPPORTING_EXTERNAL_ENTITIES,false);
             f.setProperty(XMLConstants.ACCESS_EXTERNAL_DTD,"");
-            XMLStreamReader x=f.createXMLStreamReader(c.getInputStream());
+            XMLStreamReader x=f.createXMLStreamReader(new ByteArrayInputStream(document));
             String base=null,type=null,control=null,bestType=null,bestControl=null;
             while (x.hasNext()) {
                 int event=x.next();
@@ -183,8 +186,10 @@ public final class UpnpIgdClient {
             x.close();
             if (bestControl==null) return null;
             URL root=base==null || base.trim().isEmpty() ? location : new URL(base.trim());
+            URL controlUrl=new URL(root,bestControl);
+            if (!trustedEndpoint(root,gateway) || !trustedEndpoint(controlUrl,gateway)) return null;
             NetworkInterface ni=NetworkInterface.getByInetAddress(local);
-            return new Service(new URL(root,bestControl),bestType,gateway,local,ni==null ? null : ni.getName());
+            return new Service(controlUrl,bestType,gateway,local,ni==null ? null : ni.getName());
         } finally { c.disconnect(); }
     }
 
@@ -197,6 +202,7 @@ public final class UpnpIgdClient {
         try {
             c=(HttpURLConnection)s.control.openConnection();
             c.setConnectTimeout(timeout); c.setReadTimeout(timeout);
+            c.setInstanceFollowRedirects(false);
             c.setRequestMethod("POST"); c.setDoOutput(true);
             c.setRequestProperty("Content-Type","text/xml; charset=\"utf-8\"");
             c.setRequestProperty("SOAPAction", "\""+s.type+"#"+action+"\"");
@@ -205,7 +211,7 @@ public final class UpnpIgdClient {
             try (OutputStream out=c.getOutputStream()) { out.write(bytes); }
             int status=c.getResponseCode();
             String response=new String(read(status>=400 ? c.getErrorStream() : c.getInputStream()),StandardCharsets.UTF_8);
-            if (status>=400) throw new NmpfException("UPnP "+action+" failed (HTTP "+status+"): "+response);
+            if (status<200 || status>=300) throw new NmpfException("UPnP "+action+" failed (HTTP "+status+"): "+response);
             return response;
         } catch (NmpfException e) { throw e; }
         catch (Exception e) { throw new NmpfException("UPnP "+action+" failed",e); }
@@ -229,6 +235,17 @@ public final class UpnpIgdClient {
             }
         } catch (SocketException e) { throw new NmpfException("Network interface enumeration failed",e); }
         return result;
+    }
+
+    static boolean trustedEndpoint(URL url,InetAddress gateway) {
+        if (url==null || gateway==null || !(gateway instanceof Inet4Address)
+                || url.getUserInfo()!=null || url.getRef()!=null
+                || !("http".equalsIgnoreCase(url.getProtocol())
+                || "https".equalsIgnoreCase(url.getProtocol()))) return false;
+        String host=url.getHost();
+        if (!host.matches("[0-9]{1,3}(\\.[0-9]{1,3}){3}")) return false;
+        try { return gateway.equals(InetAddress.getByName(host)); }
+        catch (UnknownHostException e) { return false; }
     }
 
     private static String[] headers(DatagramPacket packet) {

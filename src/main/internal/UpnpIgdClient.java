@@ -93,7 +93,7 @@ public final class UpnpIgdClient {
                 throw new MalformedURLException("UPnP control URL is not on the original gateway");
             return new Service(url,type,mapping.getGatewayAddress(),null,null);
         } catch (MalformedURLException e) {
-            throw new NmpfException("Stored UPnP control URL is invalid",e);
+            throw new NmpfException("Stored UPnP control URL is invalid or not on the original gateway",e);
         }
     }
 

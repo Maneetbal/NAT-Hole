@@ -12,7 +12,10 @@ final class DefaultGatewayResolver {
     static List<GatewayRoute> discover(int timeout) {
         String os=System.getProperty("os.name","").toLowerCase(Locale.ENGLISH);
         List<GatewayRoute> routes=new ArrayList<GatewayRoute>();
-        if (isWindows(os)) routes.addAll(parseWindowsRoutes(run(new String[] {"route","PRINT","-4"},timeout)));
+        if (isWindows(os)) {
+            routes.addAll(parseWindowsRoutes(run(new String[] {"route","PRINT","-4"},timeout)));
+            routes.addAll(parseWindowsIPv6Routes(run(new String[] {"route","PRINT","-6"},timeout)));
+        }
         else if (os.contains("mac") || os.contains("darwin")) {
             routes.addAll(parseMacRoute(run(new String[] {"route","-n","get","default"},timeout)));
             routes.addAll(parseMacRoute(run(new String[] {"route","-n","get","-inet6","default"},timeout)));
@@ -78,6 +81,26 @@ final class DefaultGatewayResolver {
         return result;
     }
 
+    static List<GatewayRoute> parseWindowsIPv6Routes(String output) {
+        List<GatewayRoute> result=new ArrayList<GatewayRoute>();
+        if (output==null) return result;
+        for (String line:output.split("\\r?\\n")) {
+            String[] p=line.trim().split("\\s+");
+            if (p.length<4 || !"::/0".equals(p[2])) continue;
+            try {
+                int index=Integer.parseInt(p[0]);
+                InetAddress parsed=InetAddress.getByName(p[3]);
+                if (!(parsed instanceof Inet6Address) || parsed.isAnyLocalAddress()
+                        || parsed.isMulticastAddress()) continue;
+                InetAddress gateway=Inet6Address.getByAddress(null,parsed.getAddress(),index);
+                NetworkInterface network=NetworkInterface.getByIndex(index);
+                InetAddress local=network==null ? null : interfaceAddress(network,gateway);
+                result.add(new GatewayRoute(gateway,local,network==null ? Integer.toString(index) : network.getName()));
+            } catch (Exception ignored) {}
+        }
+        return result;
+    }
+
     static List<GatewayRoute> parseMacRoute(String output) {
         List<GatewayRoute> result=new ArrayList<GatewayRoute>();
         if (output==null) return result;
@@ -131,10 +154,13 @@ final class DefaultGatewayResolver {
 
     private static InetAddress interfaceAddress(String device,InetAddress gateway) throws SocketException {
         if (device==null) return null;
-        NetworkInterface n=NetworkInterface.getByName(device);
-        if (n==null) return null;
+        return interfaceAddress(NetworkInterface.getByName(device),gateway);
+    }
+
+    private static InetAddress interfaceAddress(NetworkInterface network,InetAddress gateway) throws SocketException {
+        if (network==null) return null;
         InetAddress fallback=null;
-        Enumeration<InetAddress> addresses=n.getInetAddresses();
+        Enumeration<InetAddress> addresses=network.getInetAddresses();
         while (addresses.hasMoreElements()) {
             InetAddress a=addresses.nextElement();
             if (a.getClass()!=gateway.getClass()) continue;

@@ -129,4 +129,15 @@ public class UpnpIgdClientTest {
         }
     }
 
+    @Test public void deduplicatesAndCapsSsdpLocations() {
+        java.util.Set<String> seen=new java.util.HashSet<String>();
+        assertTrue(UpnpIgdClient.acceptLocation(seen,"http://192.168.1.1/device.xml"));
+        assertFalse(UpnpIgdClient.acceptLocation(seen,"http://192.168.1.1/device.xml"));
+        for (int i=2;i<=8;i++)
+            assertTrue(UpnpIgdClient.acceptLocation(seen,"http://192.168.1.1/device"+i+".xml"));
+        assertEquals(8,seen.size());
+        assertFalse(UpnpIgdClient.acceptLocation(seen,"http://192.168.1.1/device9.xml"));
+        assertFalse(UpnpIgdClient.acceptLocation(seen,null));
+    }
+
 }

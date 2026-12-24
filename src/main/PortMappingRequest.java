@@ -24,7 +24,7 @@ public final class PortMappingRequest {
     }
     /** Returns the same mapping request with a router-assigned external port. */
     public PortMappingRequest withExternalPort(int port) {
-        port(port,"externalPort");
+        if (port<1 || port>65535) throw new IllegalArgumentException("externalPort must be 1-65535");
         return new PortMappingRequest(internalPort,port,lifetimeSeconds,protocol,description);
     }
     private PortMappingRequest(int internal,int external,int lifetime,TransportProtocol protocol,String description) {

@@ -63,9 +63,9 @@ public class DefaultGatewayResolverTest {
 
     @Test public void parsesWindowsIPv6DefaultRouteWithInterfaceScope() {
         List<DefaultGatewayResolver.GatewayRoute> routes=DefaultGatewayResolver.parseWindowsIPv6Routes(
-                "IPv6 Route Table\\nActive Routes:\\n"
-                +" If Metric Network Destination      Gateway\\n"
-                +" 12    25 ::/0                     fe80::1\\n");
+                "IPv6 Route Table\nActive Routes:\n"
+                +" If Metric Network Destination      Gateway\n"
+                +" 12    25 ::/0                     fe80::1\n");
         assertEquals(1,routes.size());
         assertTrue(routes.get(0).gateway instanceof java.net.Inet6Address);
         assertEquals(12,((java.net.Inet6Address)routes.get(0).gateway).getScopeId());

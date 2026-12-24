@@ -172,10 +172,10 @@ public final class UpnpIgdClient {
                 DatagramPacket packet=new DatagramPacket(data,data.length);
                 try { socket.receive(packet); } catch (SocketTimeoutException e) { break; }
                 String[] h=headers(packet);
-                if (h==null || !gatewayTarget(h[0]) || !acceptLocation(locations,h[1])) continue;
+                if (h==null || !gatewayTarget(h[0])) continue;
                 try {
                     URL location=new URL(h[1]);
-                    if (!trustedEndpoint(location,packet.getAddress())) continue;
+                    if (!trustedEndpoint(location,packet.getAddress()) || !acceptLocation(locations,h[1])) continue;
                     Service s=description(location,packet.getAddress(),local,deadline);
                     if (s!=null) found.put(s.gatewayAddress+"|"+s.control,s);
                 } catch (Exception ignored) {}

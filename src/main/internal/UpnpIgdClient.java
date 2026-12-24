@@ -89,8 +89,8 @@ public final class UpnpIgdClient {
         if (control==null || type==null) return null;
         try {
             URL url=new URL(control);
-            if (!("http".equalsIgnoreCase(url.getProtocol()) || "https".equalsIgnoreCase(url.getProtocol())))
-                throw new MalformedURLException("Unsupported UPnP control URL scheme");
+            if (!trustedEndpoint(url,mapping.getGatewayAddress()))
+                throw new MalformedURLException("UPnP control URL is not on the original gateway");
             return new Service(url,type,mapping.getGatewayAddress(),null,null);
         } catch (MalformedURLException e) {
             throw new NmpfException("Stored UPnP control URL is invalid",e);

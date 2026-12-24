@@ -4,6 +4,7 @@ import com.sun.net.httpserver.HttpServer;
 import io.github.that1tg.nmpflib.*;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +43,7 @@ public class UpnpIgdClientTest {
         }
     }
 
-    private static String read(InputStream input) throws Exception {
+    private static String read(InputStream input) throws IOException {
         try (InputStream in=input; ByteArrayOutputStream out=new ByteArrayOutputStream()) {
             byte[] buffer=new byte[1024];
             int count;

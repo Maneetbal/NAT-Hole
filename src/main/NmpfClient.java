@@ -8,8 +8,14 @@ import java.util.List;
 public final class NmpfClient {
     private final InetAddress gateway;
     private final int timeout;
-    private NmpfClient(Builder b) { gateway=b.gateway; timeout=b.timeout; }
+    private NmpfClient(InetAddress gateway,int timeout) { this.gateway=gateway; this.timeout=timeout; }
+    private NmpfClient(Builder b) { this(b.gateway,b.timeout); }
     public static Builder builder() { return new Builder(); }
+    public static NmpfClient create() { return new NmpfClient(null,3000); }
+    public static NmpfClient forGateway(String address) {
+        try { return new NmpfClient(InetAddress.getByName(address),3000); }
+        catch (UnknownHostException e) { throw new IllegalArgumentException("Invalid gateway",e); }
+    }
 
     /** Discovers UPnP devices and probes routed gateways for PCP/NAT-PMP. */
     public List<GatewayInfo> discoverGateways() throws NmpfException {

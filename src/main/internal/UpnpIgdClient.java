@@ -64,6 +64,35 @@ public final class UpnpIgdClient {
         throw new NmpfException("No UPnP gateway accepted mapping",failure);
     }
 
+    /** Renews through the saved control endpoint before falling back to SSDP discovery. */
+    public PortMappingResult renew(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
+        if (request==null) throw new IllegalArgumentException("request is required");
+        if (mapping==null) throw new IllegalArgumentException("mapping is required");
+        Service saved=storedService(mapping);
+        if (saved==null) return map(request,mapping.getGatewayAddress());
+        try {
+            InetAddress local=DatagramSupport.localAddress(saved.gatewayAddress);
+            NetworkInterface network=NetworkInterface.getByInetAddress(local);
+            Service target=new Service(saved.control,saved.type,saved.gatewayAddress,local,
+                    network==null ? null : network.getName());
+            return map(request,target);
+        } catch (NmpfException savedFailure) {
+            try {
+                return map(request,mapping.getGatewayAddress());
+            } catch (NmpfException discoveryFailure) {
+                discoveryFailure.addSuppressed(savedFailure);
+                throw discoveryFailure;
+            }
+        } catch (SocketException savedFailure) {
+            try {
+                return map(request,mapping.getGatewayAddress());
+            } catch (NmpfException discoveryFailure) {
+                discoveryFailure.addSuppressed(savedFailure);
+                throw discoveryFailure;
+            }
+        }
+    }
+
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         NmpfException failure=null;
         Service saved=storedService(m);

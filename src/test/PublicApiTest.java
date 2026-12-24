@@ -7,6 +7,8 @@ import static org.junit.Assert.*;
 public class PublicApiTest {
     @Test public void clientApiRemainsPublic() throws Exception {
         publicMethod(NmpfClient.class, "builder");
+        publicMethod(NmpfClient.class, "create");
+        publicMethod(NmpfClient.class, "forGateway", String.class);
         publicMethod(NmpfClient.class, "discoverGateways");
         publicMethod(NmpfClient.class, "map", PortMappingRequest.class);
         publicMethod(NmpfClient.class, "mapWithProtocol", PortMappingRequest.class, MappingProtocol.class);
@@ -29,6 +31,8 @@ public class PublicApiTest {
         publicMethod(GatewayInfo.class, "getExternalAddress");
 
         publicMethod(PortMappingRequest.class, "builder");
+        publicMethod(PortMappingRequest.class, "of", int.class, int.class,
+                TransportProtocol.class, String.class);
         publicMethod(PortMappingRequest.class, "getInternalPort");
         publicMethod(PortMappingRequest.class, "getExternalPort");
         publicMethod(PortMappingRequest.class, "getLifetimeSeconds");

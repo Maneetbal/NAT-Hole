@@ -112,7 +112,7 @@ public class UpnpIgdClientTest {
             String type="urn:schemas-upnp-org:service:WANIPConnection:1";
             PortMappingRequest request=PortMappingRequest.builder().internalPort(25565)
                     .externalPort(25565).protocol(TransportProtocol.TCP).build();
-            PortMappingResult mapping=new PortMappingResult(MappingProtocol.UPNP_IGD,25565,25565,3600,
+            PortMappingResult mapping=new PortMappingResult(MappingProtocol.UPNP_IGD,25565,32000,3600,
                     null,null,InetAddress.getByName("127.0.0.1"),
                     "http://127.0.0.1:"+port+"/control",type);
 
@@ -122,6 +122,8 @@ public class UpnpIgdClientTest {
             assertTrue(actions.get(),actions.get().contains("#AddPortMapping"));
             assertTrue(actions.get(),actions.get().contains("#GetExternalIPAddress"));
             assertTrue(mappingBody.get(),mappingBody.get().contains("<NewInternalClient>127.0.0.1</NewInternalClient>"));
+            assertTrue(mappingBody.get(),mappingBody.get().contains("<NewExternalPort>32000</NewExternalPort>"));
+            assertFalse(mappingBody.get(),mappingBody.get().contains("<NewExternalPort>25565</NewExternalPort>"));
             assertEquals("198.51.100.9",renewed.getExternalAddress().getHostAddress());
             assertEquals("http://127.0.0.1:"+port+"/control",renewed.getUpnpControlUrl());
         } finally {

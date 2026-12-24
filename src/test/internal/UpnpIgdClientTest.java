@@ -76,4 +76,18 @@ public class UpnpIgdClientTest {
         assertFalse(UpnpIgdClient.trustedEndpoint(new java.net.URL("file:/etc/passwd"),gateway));
     }
 
+    @Test public void refusesSavedControlUrlsOutsideOriginalGateway() throws Exception {
+        PortMappingRequest request=PortMappingRequest.builder().internalPort(25565)
+                .externalPort(25565).protocol(TransportProtocol.TCP).build();
+        PortMappingResult mapping=new PortMappingResult(MappingProtocol.UPNP_IGD,25565,25565,3600,
+                null,null,InetAddress.getByName("192.168.1.1"),
+                "http://example.com/control","urn:schemas-upnp-org:service:WANIPConnection:1");
+        try {
+            new UpnpIgdClient(100).unmap(request,mapping);
+            fail("Expected an untrusted endpoint to be rejected");
+        } catch (NmpfException expected) {
+            assertTrue(expected.getMessage().contains("original gateway"));
+        }
+    }
+
 }

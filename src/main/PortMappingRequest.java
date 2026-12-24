@@ -22,6 +22,15 @@ public final class PortMappingRequest {
     public static PortMappingRequest of(int port,TransportProtocol protocol,String description) {
         return new PortMappingRequest(port,protocol,description);
     }
+    /** Returns the same mapping request with a router-assigned external port. */
+    public PortMappingRequest withExternalPort(int port) {
+        port(port,"externalPort");
+        return new PortMappingRequest(internalPort,port,lifetimeSeconds,protocol,description);
+    }
+    private PortMappingRequest(int internal,int external,int lifetime,TransportProtocol protocol,String description) {
+        internalPort=internal; externalPort=external; lifetimeSeconds=lifetime;
+        this.protocol=protocol; this.description=description;
+    }
     public int getInternalPort() { return internalPort; }
     public int getExternalPort() { return externalPort; }
     public int getLifetimeSeconds() { return lifetimeSeconds; }

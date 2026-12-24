@@ -12,7 +12,7 @@ final class DefaultGatewayResolver {
     static List<GatewayRoute> discover(int timeout) {
         String os=System.getProperty("os.name","").toLowerCase(Locale.ENGLISH);
         List<GatewayRoute> routes=new ArrayList<GatewayRoute>();
-        if (os.contains("win")) routes.addAll(parseWindowsRoutes(run(new String[] {"route","PRINT","-4"},timeout)));
+        if (isWindows(os)) routes.addAll(parseWindowsRoutes(run(new String[] {"route","PRINT","-4"},timeout)));
         else if (os.contains("mac") || os.contains("darwin")) {
             routes.addAll(parseMacRoute(run(new String[] {"route","-n","get","default"},timeout)));
             routes.addAll(parseMacRoute(run(new String[] {"route","-n","get","-inet6","default"},timeout)));
@@ -26,6 +26,10 @@ final class DefaultGatewayResolver {
             if (!ipv4) routes.addAll(parseProc(readProcRoutes()));
         }
         return unique(routes);
+    }
+
+    static boolean isWindows(String os) {
+        return os!=null && os.startsWith("windows");
     }
 
     static GatewayRoute forGateway(InetAddress gateway) {

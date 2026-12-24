@@ -24,7 +24,7 @@ public final class NatPmpClient {
         requireIpv4();
         int op=r.getProtocol().getIpProtocolNumber()==6 ? 1 : 2;
         byte[] b=DatagramSupport.exchange(gateway,packet(op,r.getInternalPort(),r.getExternalPort(),r.getLifetimeSeconds()),timeout);
-        validate(b,op);
+        validate(b,op,r.getInternalPort(),r.getLifetimeSeconds()>0);
         return new PortMappingResult(MappingProtocol.NAT_PMP,r.getInternalPort(),DatagramSupport.u16(b,10),
                 (int)Math.min(Integer.MAX_VALUE,DatagramSupport.u32(b,12)),null,null,gateway);
     }
@@ -32,7 +32,7 @@ public final class NatPmpClient {
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         requireIpv4();
         int op=r.getProtocol().getIpProtocolNumber()==6 ? 1 : 2;
-        validate(DatagramSupport.exchange(gateway,packet(op,r.getInternalPort(),m.getExternalPort(),0),timeout),op);
+        validate(DatagramSupport.exchange(gateway,packet(op,r.getInternalPort(),m.getExternalPort(),0),timeout),op,r.getInternalPort(),false);
     }
 
     private void requireIpv4() throws NmpfException {
@@ -43,8 +43,13 @@ public final class NatPmpClient {
         DatagramSupport.put16(b,4,internal); DatagramSupport.put16(b,6,external); DatagramSupport.put32(b,8,lease);
         return b;
     }
-    private static void validate(byte[] b,int op) throws NmpfException {
-        if (b.length<16 || b[0]!=0 || (b[1]&255)!=128+op) throw new NmpfException("Invalid NAT-PMP reply");
+    static void validate(byte[] b,int op,int internalPort,boolean creating) throws NmpfException {
+        if (b.length<16 || b[0]!=0 || (b[1]&255)!=128+op)
+            throw new NmpfException("Invalid NAT-PMP reply");
         DatagramSupport.result(DatagramSupport.u16(b,2),"NAT-PMP");
+        if (DatagramSupport.u16(b,8)!=internalPort)
+            throw new NmpfException("NAT-PMP response internal port mismatch");
+        if (creating && (DatagramSupport.u16(b,10)==0 || DatagramSupport.u32(b,12)==0))
+            throw new NmpfException("NAT-PMP returned an empty mapping");
     }
 }

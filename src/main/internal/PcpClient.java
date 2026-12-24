@@ -26,21 +26,42 @@ public final class PcpClient {
         if (oldNonce!=null && oldNonce.length!=12) throw new NmpfException("Invalid PCP nonce");
         byte[] nonce=oldNonce==null ? new byte[12] : oldNonce.clone();
         if (oldNonce==null) RANDOM.nextBytes(nonce);
-        return parse(DatagramSupport.exchange(gateway,packet(r,nonce,r.getLifetimeSeconds()),timeout),nonce,r,true);
-    }
-    public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
-        byte[] nonce=m.getNonce();
-        if (nonce==null) throw new NmpfException("PCP nonce unavailable; cleanup skipped");
-        parse(DatagramSupport.exchange(gateway,packet(r,nonce,0),timeout),nonce,r,false);
+        return parse(DatagramSupport.exchange(gateway,packet(r,nonce,r.getLifetimeSeconds(),null),timeout),
+                nonce,r,true);
     }
 
-    private byte[] packet(PortMappingRequest r,byte[] nonce,long lease) throws NmpfException {
+    /** Renews using the assigned external address and port to help recreate lost gateway state. */
+    public PortMappingResult renew(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
+        if (mapping==null) throw new IllegalArgumentException("mapping is required");
+        byte[] nonce=mapping.getNonce();
+        if (nonce==null) throw new NmpfException("PCP nonce unavailable; renewal skipped");
+        return parse(DatagramSupport.exchange(gateway,
+                packet(request,nonce,request.getLifetimeSeconds(),mapping.getExternalAddress()),timeout),
+                nonce,request,true);
+    }
+
+    public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
+        if (r==null) throw new IllegalArgumentException("request is required");
+        if (m==null) throw new IllegalArgumentException("mapping is required");
+        byte[] nonce=m.getNonce();
+        if (nonce==null) throw new NmpfException("PCP nonce unavailable; cleanup skipped");
+        PortMappingRequest mapped=r.withExternalPort(m.getExternalPort());
+        parse(DatagramSupport.exchange(gateway,packet(mapped,nonce,0,m.getExternalAddress()),timeout),
+                nonce,mapped,false);
+    }
+
+    byte[] packet(PortMappingRequest r,byte[] nonce,long lease,InetAddress suggestedExternal)
+            throws NmpfException {
+        if (r==null || nonce==null || nonce.length!=12)
+            throw new NmpfException("Invalid PCP MAP request state");
         if (gateway.isMulticastAddress() || gateway.isAnyLocalAddress())
             throw new NmpfException("PCP gateway not unicast");
         byte[] b=new byte[60]; b[0]=2; b[1]=1; DatagramSupport.put32(b,4,lease);
         System.arraycopy(pcpAddress(DatagramSupport.localAddress(gateway)),0,b,8,16);
         System.arraycopy(nonce,0,b,24,12); b[36]=(byte)r.getProtocol().getIpProtocolNumber();
         DatagramSupport.put16(b,40,r.getInternalPort()); DatagramSupport.put16(b,42,r.getExternalPort());
+        if (suggestedExternal!=null)
+            System.arraycopy(pcpAddress(suggestedExternal),0,b,44,16);
         return b;
     }
 

@@ -56,7 +56,7 @@ public final class NmpfClient {
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
         MappingProtocol protocol=mapping.getProtocol();
         if (protocol==MappingProtocol.UPNP_IGD)
-            return new UpnpIgdClient(timeout).map(request,mapping.getGatewayAddress());
+            return new UpnpIgdClient(timeout).renew(request,mapping);
         InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
         if (target==null) throw new NmpfException("Original mapping gateway unavailable");
         if (protocol==MappingProtocol.PCP)

@@ -61,14 +61,15 @@ public final class NmpfClient {
         check(request);
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
         MappingProtocol protocol=mapping.getProtocol();
+        PortMappingRequest renewal=request.withExternalPort(mapping.getExternalPort());
         if (protocol==MappingProtocol.UPNP_IGD)
-            return new UpnpIgdClient(timeout).renew(request,mapping);
+            return new UpnpIgdClient(timeout).renew(renewal,mapping);
         InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
         if (target==null) throw new NmpfException("Original mapping gateway unavailable");
         if (protocol==MappingProtocol.PCP)
-            return new PcpClient(target,timeout).map(request,mapping.getNonce());
+            return new PcpClient(target,timeout).renew(renewal,mapping);
         if (protocol==MappingProtocol.NAT_PMP)
-            return new NatPmpClient(target,timeout).map(request);
+            return new NatPmpClient(target,timeout).map(renewal);
         throw new NmpfException("Unsupported protocol: "+protocol);
     }
 

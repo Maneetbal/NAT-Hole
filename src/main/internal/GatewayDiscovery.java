@@ -53,7 +53,11 @@ public final class GatewayDiscovery {
             }
             if (future.isDone()) return future.get();
             long left=deadline-System.nanoTime();
-            return left>0 ? future.get(left,TimeUnit.NANOSECONDS) : null;
+            if (left<=0) {
+                future.cancel(true);
+                return null;
+            }
+            return future.get(left,TimeUnit.NANOSECONDS);
         } catch (InterruptedException e) {
             future.cancel(true);
             Thread.currentThread().interrupt();

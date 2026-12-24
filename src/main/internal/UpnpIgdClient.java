@@ -28,10 +28,21 @@ public final class UpnpIgdClient {
             for (Future<List<Service>> f:futures) try {
                 for (Service s:f.get(timeout*2L+750,TimeUnit.MILLISECONDS))
                     found.put(s.gatewayAddress.getHostAddress()+"|"+s.localAddress+"|"+s.control,s);
+            } catch (InterruptedException e) {
+                for (Future<?> pending:futures) pending.cancel(true);
+                Thread.currentThread().interrupt();
+                throw new NmpfException("UPnP discovery interrupted",e);
             } catch (Exception e) { f.cancel(true); }
             if (found.isEmpty()) throw new NmpfException("No UPnP IGD response");
             return Collections.unmodifiableList(new ArrayList<Service>(found.values()));
-        } finally { pool.shutdownNow(); }
+        } finally {
+            pool.shutdownNow();
+            if (!Thread.currentThread().isInterrupted()) try {
+                pool.awaitTermination(timeout,TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
     }
 
     public PortMappingResult map(PortMappingRequest r) throws NmpfException {

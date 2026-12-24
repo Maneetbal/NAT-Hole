@@ -13,7 +13,8 @@ public final class NmpfClient {
     public static Builder builder() { return new Builder(); }
     public static NmpfClient create() { return new NmpfClient(null,3000); }
     public static NmpfClient forGateway(String address) {
-        try { return new NmpfClient(InetAddress.getByName(address),3000); }
+        if (address == null || address.trim().isEmpty()) throw new IllegalArgumentException("Invalid gateway");
+        try { return new NmpfClient(InetAddress.getByName(address.trim()),3000); }
         catch (UnknownHostException e) { throw new IllegalArgumentException("Invalid gateway",e); }
     }
 
@@ -112,7 +113,8 @@ public final class NmpfClient {
         private InetAddress gateway;
         private int timeout=3000;
         public Builder gatewayAddress(String address) {
-            try { gateway=InetAddress.getByName(address); }
+            if (address == null || address.trim().isEmpty()) throw new IllegalArgumentException("Invalid gateway");
+            try { gateway=InetAddress.getByName(address.trim()); }
             catch (UnknownHostException e) { throw new IllegalArgumentException("Invalid gateway",e); }
             return this;
         }

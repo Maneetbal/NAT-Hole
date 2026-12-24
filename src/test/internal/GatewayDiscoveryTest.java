@@ -30,4 +30,18 @@ public class GatewayDiscoveryTest {
             Thread.interrupted();
         }
     }
+    @Test public void interruptedThreadDoesNotAcceptCompletedProbe() throws Exception {
+        CompletableFuture<String> completed=CompletableFuture.completedFuture("gateway");
+        Thread.currentThread().interrupt();
+        try {
+            GatewayDiscovery.get(completed,Long.MAX_VALUE);
+            fail("Expected interrupted discovery");
+        } catch (NmpfException expected) {
+            assertEquals("Gateway discovery interrupted",expected.getMessage());
+            assertTrue(Thread.currentThread().isInterrupted());
+        } finally {
+            Thread.interrupted();
+        }
+    }
+
 }

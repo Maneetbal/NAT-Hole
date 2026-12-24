@@ -69,7 +69,9 @@ public final class UpnpIgdClient {
     public PortMappingResult renew(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
         if (request==null) throw new IllegalArgumentException("request is required");
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
-        Service saved=storedService(mapping);
+        Service saved;
+        try { saved=storedService(mapping); }
+        catch (NmpfException e) { return fallback(request,mapping.getGatewayAddress(),e); }
         if (saved==null) return map(request,mapping.getGatewayAddress());
         try {
             InetAddress local=DatagramSupport.localAddress(saved.gatewayAddress);
@@ -77,33 +79,35 @@ public final class UpnpIgdClient {
             Service target=new Service(saved.control,saved.type,saved.gatewayAddress,local,
                     network==null ? null : network.getName());
             return map(request,target);
-        } catch (NmpfException savedFailure) {
-            try {
-                return map(request,mapping.getGatewayAddress());
-            } catch (NmpfException discoveryFailure) {
-                discoveryFailure.addSuppressed(savedFailure);
-                throw discoveryFailure;
-            }
-        } catch (SocketException savedFailure) {
-            try {
-                return map(request,mapping.getGatewayAddress());
-            } catch (NmpfException discoveryFailure) {
-                discoveryFailure.addSuppressed(savedFailure);
-                throw discoveryFailure;
-            }
+        } catch (NmpfException | SocketException e) {
+            return fallback(request,mapping.getGatewayAddress(),e);
         }
+    }
+
+    private PortMappingResult fallback(PortMappingRequest request,InetAddress gateway,Exception failure)
+            throws NmpfException {
+        try { return map(request,gateway); }
+        catch (NmpfException e) { e.addSuppressed(failure); throw e; }
     }
 
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         NmpfException failure=null;
-        Service saved=storedService(m);
+        Service saved=null;
+        try { saved=storedService(m); }
+        catch (NmpfException e) { failure=e; }
         if (saved!=null) {
             try {
                 soap(saved,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,saved));
                 return;
             } catch (NmpfException e) { failure=e; }
         }
-        for (Service s:discoverAll()) {
+        List<Service> discovered;
+        try { discovered=discoverAll(); }
+        catch (NmpfException e) {
+            if (failure!=null) e.addSuppressed(failure);
+            throw e;
+        }
+        for (Service s:discovered) {
             if (m.getGatewayAddress()!=null && !m.getGatewayAddress().equals(s.gatewayAddress)) continue;
             try { soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s)); return; }
             catch (NmpfException e) {

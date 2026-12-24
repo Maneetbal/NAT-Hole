@@ -46,11 +46,11 @@ public final class GatewayDiscovery {
     }
 
     static <T> T get(Future<T> future,long deadline) throws NmpfException {
+        if (Thread.currentThread().isInterrupted()) {
+            future.cancel(true);
+            throw new NmpfException("Gateway discovery interrupted");
+        }
         try {
-            if (Thread.currentThread().isInterrupted()) {
-                future.cancel(true);
-                throw new NmpfException("Gateway discovery interrupted");
-            }
             if (future.isDone()) return future.get();
             long left=deadline-System.nanoTime();
             if (left<=0) {

@@ -11,6 +11,8 @@ public final class GatewayDiscovery {
 
     public static List<GatewayInfo> discover(int timeout,InetAddress configuredGateway) throws NmpfException {
         List<DefaultGatewayResolver.GatewayRoute> routes=DefaultGatewayResolver.discover(timeout);
+        if (Thread.currentThread().isInterrupted())
+            throw new NmpfException("Gateway discovery interrupted");
         if (configuredGateway!=null) routes.add(DefaultGatewayResolver.forGateway(configuredGateway));
 
         ExecutorService pool=Executors.newFixedThreadPool(Math.min(8,1+routes.size()*2));
@@ -34,15 +36,27 @@ public final class GatewayDiscovery {
                         Collections.singleton(MappingProtocol.UPNP_IGD),null));
         } finally {
             pool.shutdownNow();
+            if (!Thread.currentThread().isInterrupted()) try {
+                pool.awaitTermination(timeout,TimeUnit.MILLISECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
         }
         return Collections.unmodifiableList(new ArrayList<GatewayInfo>(found.values()));
     }
 
-    private static <T> T get(Future<T> future,long deadline) {
+    private static <T> T get(Future<T> future,long deadline) throws NmpfException {
         try {
             long left=deadline-System.nanoTime();
             return left>0 ? future.get(left,TimeUnit.NANOSECONDS) : null;
-        } catch (Exception e) { future.cancel(true); return null; }
+        } catch (InterruptedException e) {
+            future.cancel(true);
+            Thread.currentThread().interrupt();
+            throw new NmpfException("Gateway discovery interrupted",e);
+        } catch (Exception e) {
+            future.cancel(true);
+            return null;
+        }
     }
 
     private static GatewayInfo probe(DefaultGatewayResolver.GatewayRoute route,MappingProtocol protocol,int timeout) {

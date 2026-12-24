@@ -45,8 +45,9 @@ public final class GatewayDiscovery {
         return Collections.unmodifiableList(new ArrayList<GatewayInfo>(found.values()));
     }
 
-    private static <T> T get(Future<T> future,long deadline) throws NmpfException {
+    static <T> T get(Future<T> future,long deadline) throws NmpfException {
         try {
+            if (future.isDone()) return future.get();
             long left=deadline-System.nanoTime();
             return left>0 ? future.get(left,TimeUnit.NANOSECONDS) : null;
         } catch (InterruptedException e) {

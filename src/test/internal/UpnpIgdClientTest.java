@@ -90,4 +90,43 @@ public class UpnpIgdClientTest {
         }
     }
 
+    @Test public void renewUsesSavedControlEndpointWithoutSsdPDiscovery() throws Exception {
+        final AtomicReference<String> actions=new AtomicReference<String>("");
+        final AtomicReference<String> mappingBody=new AtomicReference<String>();
+        HttpServer server=HttpServer.create(new InetSocketAddress("127.0.0.1",0),0);
+        server.createContext("/control",exchange -> {
+            String action=exchange.getRequestHeaders().getFirst("SOAPAction");
+            String body=read(exchange.getRequestBody());
+            actions.set(actions.get()+"\n"+action);
+            if (action!=null && action.contains("#AddPortMapping")) mappingBody.set(body);
+            byte[] response=action!=null && action.contains("#GetExternalIPAddress")
+                    ? "<NewExternalIPAddress>198.51.100.9</NewExternalIPAddress>".getBytes(StandardCharsets.UTF_8)
+                    : new byte[0];
+            exchange.sendResponseHeaders(200,response.length==0 ? -1 : response.length);
+            if (response.length>0) exchange.getResponseBody().write(response);
+            exchange.close();
+        });
+        server.start();
+        try {
+            int port=server.getAddress().getPort();
+            String type="urn:schemas-upnp-org:service:WANIPConnection:1";
+            PortMappingRequest request=PortMappingRequest.builder().internalPort(25565)
+                    .externalPort(25565).protocol(TransportProtocol.TCP).build();
+            PortMappingResult mapping=new PortMappingResult(MappingProtocol.UPNP_IGD,25565,25565,3600,
+                    null,null,InetAddress.getByName("127.0.0.1"),
+                    "http://127.0.0.1:"+port+"/control",type);
+
+            PortMappingResult renewed=NmpfClient.builder().gatewayAddress("127.0.0.1")
+                    .timeoutMillis(1000).build().renew(request,mapping);
+
+            assertTrue(actions.get(),actions.get().contains("#AddPortMapping"));
+            assertTrue(actions.get(),actions.get().contains("#GetExternalIPAddress"));
+            assertTrue(mappingBody.get(),mappingBody.get().contains("<NewInternalClient>127.0.0.1</NewInternalClient>"));
+            assertEquals("198.51.100.9",renewed.getExternalAddress().getHostAddress());
+            assertEquals("http://127.0.0.1:"+port+"/control",renewed.getUpnpControlUrl());
+        } finally {
+            server.stop(0);
+        }
+    }
+
 }

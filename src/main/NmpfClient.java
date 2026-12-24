@@ -8,8 +8,7 @@ import java.util.List;
 public final class NmpfClient {
     private final InetAddress gateway;
     private final int timeout;
-    private final UpnpIgdClient upnp;
-    private NmpfClient(Builder b) { gateway=b.gateway; timeout=b.timeout; upnp=new UpnpIgdClient(timeout); }
+    private NmpfClient(Builder b) { gateway=b.gateway; timeout=b.timeout; }
     public static Builder builder() { return new Builder(); }
 
     /** Discovers UPnP devices and probes routed gateways for PCP/NAT-PMP. */
@@ -41,7 +40,7 @@ public final class NmpfClient {
             throws NmpfException {
         check(request);
         if (protocol==null) throw new IllegalArgumentException("protocol is required");
-        if (protocol==MappingProtocol.UPNP_IGD) return upnp.map(request,gateway);
+        if (protocol==MappingProtocol.UPNP_IGD) return new UpnpIgdClient(timeout).map(request,gateway);
         if (gateway!=null) return mapOn(request,protocol,gateway);
         NmpfException failure=null;
         for (GatewayInfo g:discoverGateways()) if (g.supports(protocol))
@@ -55,7 +54,8 @@ public final class NmpfClient {
         check(request);
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
         MappingProtocol protocol=mapping.getProtocol();
-        if (protocol==MappingProtocol.UPNP_IGD) return upnp.renew(request,mapping);
+        if (protocol==MappingProtocol.UPNP_IGD)
+            return new UpnpIgdClient(timeout).map(request,mapping.getGatewayAddress());
         InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
         if (target==null) throw new NmpfException("Original mapping gateway unavailable");
         if (protocol==MappingProtocol.PCP)
@@ -69,7 +69,7 @@ public final class NmpfClient {
         check(request);
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
         if (mapping.getProtocol()==MappingProtocol.UPNP_IGD) {
-            upnp.unmap(request,mapping); return;
+            new UpnpIgdClient(timeout).unmap(request,mapping); return;
         }
         InetAddress target=mapping.getGatewayAddress()!=null ? mapping.getGatewayAddress() : gateway;
         if (target!=null) { unmapOn(request,mapping,target); return; }

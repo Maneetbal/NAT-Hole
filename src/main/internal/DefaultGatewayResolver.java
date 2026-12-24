@@ -149,20 +149,33 @@ final class DefaultGatewayResolver {
         return new ArrayList<GatewayRoute>(map.values());
     }
 
-    private static String run(String[] command,int timeout) {
+    static String run(String[] command,int timeout) {
         Process p=null;
+        File output=null;
         try {
-            p=new ProcessBuilder(command).redirectErrorStream(true).start();
-            if (!p.waitFor(timeout,TimeUnit.MILLISECONDS)) { p.destroyForcibly(); return ""; }
-            try (InputStream in=p.getInputStream()) {
-                ByteArrayOutputStream out=new ByteArrayOutputStream();
-                byte[] b=new byte[1024]; int n;
-                while ((n=in.read(b))!=-1) out.write(b,0,n);
-                return new String(out.toByteArray(),"UTF-8");
+            if (Thread.currentThread().isInterrupted()) return "";
+            output=File.createTempFile("nmpf-route-", ".txt");
+            p=new ProcessBuilder(command).redirectErrorStream(true).redirectOutput(output).start();
+            if (!p.waitFor(timeout,TimeUnit.MILLISECONDS)) {
+                p.destroyForcibly();
+                p.waitFor(250,TimeUnit.MILLISECONDS);
+                return "";
             }
+            if (output.length()>1048576L) return "";
+            return new String(java.nio.file.Files.readAllBytes(output.toPath()),"UTF-8");
+        } catch (InterruptedException e) {
+            if (p!=null) {
+                p.destroyForcibly();
+                try { p.waitFor(250,TimeUnit.MILLISECONDS); }
+                catch (InterruptedException ignored) {}
+            }
+            Thread.currentThread().interrupt();
+            return "";
         } catch (Exception e) {
             if (p!=null) p.destroyForcibly();
             return "";
+        } finally {
+            if (output!=null && !output.delete()) output.deleteOnExit();
         }
     }
 

@@ -25,8 +25,11 @@ public final class UpnpIgdClient {
         try {
             for (final InetAddress local:locals) futures.add(pool.submit(() -> discoverOn(local)));
             Map<String,Service> found=new LinkedHashMap<String,Service>();
+            long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout*2L+750L);
             for (Future<List<Service>> f:futures) try {
-                for (Service s:f.get(timeout*2L+750,TimeUnit.MILLISECONDS))
+                long remaining=deadline-System.nanoTime();
+                if (remaining<=0) { f.cancel(true); continue; }
+                for (Service s:f.get(remaining,TimeUnit.NANOSECONDS))
                     found.put(s.gatewayAddress.getHostAddress()+"|"+s.localAddress+"|"+s.control,s);
             } catch (InterruptedException e) {
                 for (Future<?> pending:futures) pending.cancel(true);
@@ -62,12 +65,35 @@ public final class UpnpIgdClient {
 
     public void unmap(PortMappingRequest r,PortMappingResult m) throws NmpfException {
         NmpfException failure=null;
+        Service saved=storedService(m);
+        if (saved!=null) {
+            try {
+                soap(saved,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,saved));
+                return;
+            } catch (NmpfException e) { failure=e; }
+        }
         for (Service s:discoverAll()) {
             if (m.getGatewayAddress()!=null && !m.getGatewayAddress().equals(s.gatewayAddress)) continue;
             try { soap(s,"DeletePortMapping",mappingBody(r,m.getExternalPort(),false,s)); return; }
-            catch (NmpfException e) { failure=e; }
+            catch (NmpfException e) {
+                if (failure==null) failure=e;
+                else failure.addSuppressed(e);
+            }
         }
-        throw new NmpfException("UPnP mapping gateway not found",failure);
+        throw new NmpfException("UPnP mapping removal failed",failure);
+    }
+
+    private static Service storedService(PortMappingResult mapping) throws NmpfException {
+        String control=mapping.getUpnpControlUrl(), type=mapping.getUpnpServiceType();
+        if (control==null || type==null) return null;
+        try {
+            URL url=new URL(control);
+            if (!("http".equalsIgnoreCase(url.getProtocol()) || "https".equalsIgnoreCase(url.getProtocol())))
+                throw new MalformedURLException("Unsupported UPnP control URL scheme");
+            return new Service(url,type,mapping.getGatewayAddress(),null,null);
+        } catch (MalformedURLException e) {
+            throw new NmpfException("Stored UPnP control URL is invalid",e);
+        }
     }
 
     private PortMappingResult map(PortMappingRequest r,Service s) throws NmpfException {
@@ -80,7 +106,7 @@ public final class UpnpIgdClient {
             if (ip!=null && !ip.trim().isEmpty()) external=InetAddress.getByName(ip.trim());
         } catch (Exception ignored) {}
         return new PortMappingResult(MappingProtocol.UPNP_IGD,r.getInternalPort(),r.getExternalPort(),
-                r.getLifetimeSeconds(),external,null,s.gatewayAddress);
+                r.getLifetimeSeconds(),external,null,s.gatewayAddress,s.control.toExternalForm(),s.type);
     }
 
     private static String mappingBody(PortMappingRequest r,int externalPort,boolean add,Service s) {

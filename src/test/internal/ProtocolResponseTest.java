@@ -96,4 +96,18 @@ public class ProtocolResponseTest {
         DatagramSupport.put32(b,12,lifetime);
         return b;
     }
+    @Test public void pcpRenewalPacketUsesAssignedExternalAddressAndPort() throws Exception {
+        PortMappingRequest original=request(TransportProtocol.TCP);
+        PortMappingRequest renewal=original.withExternalPort(32000);
+        InetAddress assigned=InetAddress.getByName("198.51.100.8");
+        PcpClient client=new PcpClient(InetAddress.getByName("192.168.1.1"),1000);
+
+        byte[] packet=client.packet(renewal,NONCE,3600,assigned);
+
+        assertEquals(25565,DatagramSupport.u16(packet,40));
+        assertEquals(32000,DatagramSupport.u16(packet,42));
+        assertArrayEquals(new byte[] {0,0,0,0,0,0,0,0,0,0,(byte)255,(byte)255,
+                (byte)198,51,100,8},java.util.Arrays.copyOfRange(packet,44,60));
+    }
+
 }

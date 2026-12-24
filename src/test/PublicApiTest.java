@@ -42,6 +42,8 @@ public class PublicApiTest {
         publicMethod(PortMappingResult.class, "getExternalAddress");
         publicMethod(PortMappingResult.class, "getNonce");
         publicMethod(PortMappingResult.class, "getGatewayAddress");
+        publicMethod(PortMappingResult.class, "getUpnpControlUrl");
+        publicMethod(PortMappingResult.class, "getUpnpServiceType");
     }
 
     private static void publicMethod(Class<?> type, String name, Class<?>... parameters) throws Exception {

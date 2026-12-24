@@ -61,4 +61,15 @@ public class DefaultGatewayResolverTest {
         assertFalse(DefaultGatewayResolver.isWindows("mac os x"));
     }
 
+    @Test public void parsesWindowsIPv6DefaultRouteWithInterfaceScope() {
+        List<DefaultGatewayResolver.GatewayRoute> routes=DefaultGatewayResolver.parseWindowsIPv6Routes(
+                "IPv6 Route Table\\nActive Routes:\\n"
+                +" If Metric Network Destination      Gateway\\n"
+                +" 12    25 ::/0                     fe80::1\\n");
+        assertEquals(1,routes.size());
+        assertTrue(routes.get(0).gateway instanceof java.net.Inet6Address);
+        assertEquals(12,((java.net.Inet6Address)routes.get(0).gateway).getScopeId());
+        assertEquals("fe80:0:0:0:0:0:0:1",routes.get(0).gateway.getHostAddress().split("%")[0]);
+    }
+
 }

@@ -32,6 +32,7 @@ public final class PcpClient {
 
     /** Renews using the assigned external address and port to help recreate lost gateway state. */
     public PortMappingResult renew(PortMappingRequest request,PortMappingResult mapping) throws NmpfException {
+        if (request==null) throw new IllegalArgumentException("request is required");
         if (mapping==null) throw new IllegalArgumentException("mapping is required");
         byte[] nonce=mapping.getNonce();
         if (nonce==null) throw new NmpfException("PCP nonce unavailable; renewal skipped");

@@ -54,4 +54,11 @@ public class DefaultGatewayResolverTest {
             System.out.flush();
         }
     }
+    @Test public void distinguishesDarwinFromWindows() {
+        assertTrue(DefaultGatewayResolver.isWindows("windows 11"));
+        assertTrue(DefaultGatewayResolver.isWindows("windows server 2022"));
+        assertFalse(DefaultGatewayResolver.isWindows("darwin"));
+        assertFalse(DefaultGatewayResolver.isWindows("mac os x"));
+    }
+
 }

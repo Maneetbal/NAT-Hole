@@ -1,6 +1,7 @@
 package io.github.that1tg.nmpflib.internal;
 
 import java.util.List;
+import java.io.File;
 import org.junit.Test;
 import static org.junit.Assert.*;
 
@@ -33,5 +34,24 @@ public class DefaultGatewayResolverTest {
         assertEquals(1,r.size());
         assertEquals("192.168.1.254",r.get(0).gateway.getHostAddress());
         assertEquals("en0",r.get(0).interfaceName);
+    }
+    @Test public void drainsLargeProcessOutputWithoutDeadlocking() throws Exception {
+        String executable=System.getProperty("java.home")+File.separator+"bin"+File.separator
+                +(System.getProperty("os.name","").toLowerCase(java.util.Locale.ENGLISH).contains("win")
+                ? "java.exe" : "java");
+        String classpath=System.getProperty("surefire.test.class.path",System.getProperty("java.class.path"));
+        String output=DefaultGatewayResolver.run(new String[] {
+                executable,"-cp",classpath,OutputFixture.class.getName()
+        },15000);
+        assertEquals(1024*1024,output.length());
+    }
+
+    public static final class OutputFixture {
+        public static void main(String[] args) throws Exception {
+            byte[] block=new byte[8192];
+            java.util.Arrays.fill(block,(byte)'x');
+            for (int i=0;i<128;i++) System.out.write(block);
+            System.out.flush();
+        }
     }
 }

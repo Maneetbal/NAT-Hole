@@ -15,6 +15,7 @@ public final class UpnpIgdClient {
     private static final int PORT=1900;
     private static final String TARGET="urn:schemas-upnp-org:device:InternetGatewayDevice:1";
     private static final int MAX_RESPONSE_BYTES=65536;
+    private static final int MAX_DESCRIPTIONS=8;
     private final int timeout;
     public UpnpIgdClient(int timeout) { this.timeout=timeout; }
 
@@ -153,6 +154,8 @@ public final class UpnpIgdClient {
 
     private List<Service> discoverOn(InetAddress local) {
         Map<String,Service> found=new LinkedHashMap<String,Service>();
+        Set<String> locations=new HashSet<String>();
+        long deadline=System.nanoTime()+TimeUnit.MILLISECONDS.toNanos(timeout);
         try (DatagramSocket socket=new DatagramSocket(new InetSocketAddress(local,0))) {
             InetAddress multicast=InetAddress.getByName(GROUP);
             int mx=Math.max(1,Math.min(2,timeout/1000));
@@ -160,20 +163,20 @@ public final class UpnpIgdClient {
                     +"\r\nMAN: \"ssdp:discover\"\r\nMX: "+mx+"\r\nST: "+TARGET+"\r\n\r\n")
                     .getBytes(StandardCharsets.US_ASCII);
             socket.send(new DatagramPacket(requestData,requestData.length,multicast,PORT));
-            long end=System.currentTimeMillis()+timeout;
-            while (true) {
-                long remaining=end-System.currentTimeMillis();
+            while (locations.size()<MAX_DESCRIPTIONS) {
+                long remaining=deadline-System.nanoTime();
                 if (remaining<=0) break;
-                socket.setSoTimeout((int)remaining);
+                socket.setSoTimeout((int)Math.max(1,Math.min(Integer.MAX_VALUE,
+                        TimeUnit.NANOSECONDS.toMillis(remaining))));
                 byte[] data=new byte[4096];
                 DatagramPacket packet=new DatagramPacket(data,data.length);
                 try { socket.receive(packet); } catch (SocketTimeoutException e) { break; }
                 String[] h=headers(packet);
-                if (h==null || !gatewayTarget(h[0])) continue;
+                if (h==null || !gatewayTarget(h[0]) || !acceptLocation(locations,h[1])) continue;
                 try {
                     URL location=new URL(h[1]);
                     if (!trustedEndpoint(location,packet.getAddress())) continue;
-                    Service s=description(location,packet.getAddress(),local);
+                    Service s=description(location,packet.getAddress(),local,deadline);
                     if (s!=null) found.put(s.gatewayAddress+"|"+s.control,s);
                 } catch (Exception ignored) {}
             }
@@ -181,13 +184,15 @@ public final class UpnpIgdClient {
         return new ArrayList<Service>(found.values());
     }
 
-    private Service description(URL location,InetAddress gateway,InetAddress local) throws Exception {
+    private Service description(URL location,InetAddress gateway,InetAddress local,long deadline) throws Exception {
         HttpURLConnection c=(HttpURLConnection)location.openConnection();
-        c.setConnectTimeout(timeout); c.setReadTimeout(timeout);
+        int remaining=remainingTimeout(deadline);
+        c.setConnectTimeout(remaining); c.setReadTimeout(remaining);
         c.setInstanceFollowRedirects(false);
         try {
             int status=c.getResponseCode();
             if (status<200 || status>=300) throw new IOException("UPnP description HTTP "+status);
+            c.setReadTimeout(remainingTimeout(deadline));
             byte[] document=read(c.getInputStream());
             XMLInputFactory f=XMLInputFactory.newFactory();
             f.setProperty(XMLInputFactory.SUPPORT_DTD,false);
@@ -264,6 +269,16 @@ public final class UpnpIgdClient {
             }
         } catch (SocketException e) { throw new NmpfException("Network interface enumeration failed",e); }
         return result;
+    }
+
+    static boolean acceptLocation(Set<String> locations,String location) {
+        return location!=null && locations.size()<MAX_DESCRIPTIONS && locations.add(location);
+    }
+
+    private static int remainingTimeout(long deadline) throws SocketTimeoutException {
+        long remaining=deadline-System.nanoTime();
+        if (remaining<=0) throw new SocketTimeoutException("UPnP discovery deadline elapsed");
+        return (int)Math.max(1,Math.min(Integer.MAX_VALUE,TimeUnit.NANOSECONDS.toMillis(remaining)));
     }
 
     static boolean trustedEndpoint(URL url,InetAddress gateway) {

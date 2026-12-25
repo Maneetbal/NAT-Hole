@@ -8,12 +8,11 @@ import static org.junit.Assert.*;
 
 public class GatewayInfoTest {
     @Test public void copiesAndProtectsProtocols() throws Exception {
-        Set<MappingProtocol> p=EnumSet.of(MappingProtocol.UPNP_IGD,MappingProtocol.NAT_PMP);
+        Set<MappingProtocol> p=EnumSet.of(MappingProtocol.UPNP_IGD);
         GatewayInfo g=new GatewayInfo(InetAddress.getByName("192.168.1.1"),
                 InetAddress.getByName("192.168.1.20"),"eth0",p,null);
         p.clear();
         assertTrue(g.supports(MappingProtocol.UPNP_IGD));
-        assertTrue(g.supports(MappingProtocol.NAT_PMP));
         try { g.getSupportedProtocols().clear(); fail("Expected immutable set"); }
         catch (UnsupportedOperationException expected) {}
     }

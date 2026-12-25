@@ -1,5 +1,6 @@
 package io.github.that1tg.nmpflib;
 
+import io.github.that1tg.nmpflib.internal.GatewayDiscovery;
 import io.github.that1tg.nmpflib.internal.UpnpIgdClient;
 import java.net.*;
 import java.util.List;

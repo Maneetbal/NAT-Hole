@@ -69,7 +69,7 @@ public final class UpnpIgdClient {
             if (ip!=null && !ip.trim().isEmpty()) external=InetAddress.getByName(ip.trim());
         } catch (Exception ignored) {}
         return new PortMappingResult(MappingProtocol.UPNP_IGD,r.getInternalPort(),r.getExternalPort(),
-                r.getLifetimeSeconds(),external,null,s.gatewayAddress);
+                r.getLifetimeSeconds(),external,s.gatewayAddress);
     }
 
     private static String mappingBody(PortMappingRequest r,int externalPort,boolean add,Service s) {

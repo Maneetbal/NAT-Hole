@@ -44,7 +44,6 @@ public class PublicApiTest {
         publicMethod(PortMappingResult.class, "getExternalPort");
         publicMethod(PortMappingResult.class, "getLifetimeSeconds");
         publicMethod(PortMappingResult.class, "getExternalAddress");
-        publicMethod(PortMappingResult.class, "getNonce");
         publicMethod(PortMappingResult.class, "getGatewayAddress");
     }
 

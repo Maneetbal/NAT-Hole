@@ -2,7 +2,7 @@
 
 [![Build](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml/badge.svg)](https://github.com/that1tg/nmpf-lib/actions/workflows/build.yml)
 
-The networking library used by [NMPF](https://github.com/that1tg/nmpf), the main **No More Port Forwarding** application. It provides NMPF with automatic gateway discovery and port mapping through **UPnP IGD**, **NAT-PMP**, and **PCP**.
+The networking library used by [NMPF](https://github.com/that1tg/nmpf), the main **No More Port Forwarding** application. This compact build provides automatic gateway discovery and port mapping through **UPnP IGD**.
 
 A lightweight, dependency-free Java library designed to be reusable by other Java applications.
 
@@ -10,7 +10,6 @@ A lightweight, dependency-free Java library designed to be reusable by other Jav
 
 - Java 8-compatible source and bytecode.
 - Concurrent UPnP IGD discovery through SSDP.
-- PCP and NAT-PMP detection through operating-system default routes.
 - TCP and UDP mappings with configurable ports, lease duration, and descriptions.
 - Gateway information, external-address lookup, and mapping removal.
 - No third-party runtime dependencies.
@@ -41,7 +40,7 @@ PortMappingResult mapping = client.map(request);
 client.unmap(request, mapping);
 ```
 
-`map()` tries UPnP IGD, PCP, then NAT-PMP. Use `mapWithProtocol()` to select a protocol explicitly. An optional gateway can be supplied with `gatewayAddress()`; otherwise, the library discovers gateways from the system's network routes and interfaces.
+`map()` uses UPnP IGD. `mapWithProtocol()` accepts `MappingProtocol.UPNP_IGD`. An optional gateway can be supplied with `gatewayAddress()`; otherwise, the library discovers UPnP gateways through SSDP.
 
 ## Build from source
 
@@ -69,7 +68,6 @@ These are Maven coordinates for local installation; this does not imply that the
 
 ## Notes
 
-- NAT-PMP is IPv4-only; PCP supports IPv4 and IPv6 addressing.
 - A discovery timeout means no valid response was received; it does not prove a protocol is unsupported.
 - VPNs, VLANs, client isolation, firewalls, CGNAT, double NAT, and ISP filtering can affect discovery or public reachability.
 - A successful mapping does not guarantee that the port is reachable from the internet.
